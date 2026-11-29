@@ -62,6 +62,13 @@ publishes it.
    Then run `<prefix>/bin/mindset --version`; the alias `mind-set` must answer the same. If
    the version stays missing, read "Staged releases" below.
 
+## The corpus follows the compiler
+
+- **Every OpenAPPL (patterns) version that reaches the production compiler ships a mind-set
+  with that corpus the same day.** An agent that authors with an older corpus misses the fields
+  and rules added since; `mindset doctor` and the compiler's client report the gap (the
+  compiler's answers name `openapplVersion`), but only a release closes it.
+
 ## Release order with genesis-set
 
 genesis-set depends on mind-set through a range in its `package.json`.

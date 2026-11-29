@@ -77,14 +77,14 @@ Open a branch to see what it contains.
     - [MailAccount](./MailAccount.md) `subsection`: A named mail account — a real mailbox the project can listen to, check, read, and send from (docs/ADR-mail-account-family.md).
   - [ClamAvSettings](./ClamAvSettings.md) `section`: Settings for the ClamAV scanner that checks files uploaded through DbBucket / NativeBucket / RemoteBucket when bucket.virusScan is true.
     - [ClamAvSettingsConfig](./ClamAvSettingsConfig.md) `subsection`: ClamAV connection configuration: protocol picks REST (url) or clamd INSTREAM (host:port), and scanTimeoutMs bounds every scan.
-  - [CorsSettings](./CorsSettings.md) `section`: Defines CORS settings for service accesses.
-    - [CorsSettingsConfig](./CorsSettingsConfig.md) `subsection`: Defines the configuration for CORS settings.
+  - [CorsSettings](./CorsSettings.md) `section`: Defines which browser origins may call the services cross-origin (CORS).
+    - [CorsSettingsConfig](./CorsSettingsConfig.md) `subsection`: The origin allow-list used when useCorsControl is true.
   - [PipelineTemplate](./PipelineTemplate.md) `section`: The asset to store a template for generating custom pipeline files.
   - [ServicePlanEntry](./ServicePlanEntry.md) `section`: One service the project INTENDS to create, as named by the microservice-definition plan.
 
 </details>
 
-<details><summary>ProjectAuthentication (63)</summary>
+<details><summary>ProjectAuthentication (64)</summary>
 
 - [ProjectAuthentication](./ProjectAuthentication.md) `module`: Defines the authentication and authorization configuration for the entire project.
   - [AuthBasics](./AuthBasics.md) `chapter`: Defines the fundamental authentication configuration for the project.
@@ -101,6 +101,7 @@ Open a branch to see what it contains.
     - [CookieSettings](./CookieSettings.md) `section`: Arranges the allow-list for the session cookie.
   - [LoginDefinition](./LoginDefinition.md) `chapter`: Defines the core login architecture of the project, including the user and tenant structures that underpin authentication and access.
     - [LoginDefUserSettings](./LoginDefUserSettings.md) `section`: Defines how users are stored, managed, and authenticated within the project.
+      - [LoginThrottleSettings](./LoginThrottleSettings.md) `subsection`: The limits of the password-login throttle (`authentication.loginDefinition.userSettings.loginThrottle`).
     - [LoginDefTenantSettings](./LoginDefTenantSettings.md) `section`: Specifies how tenant-based access control is structured for multi-tenant projects.
       - [LoginDefTenantSettingsConfig](./LoginDefTenantSettingsConfig.md) `subsection`: Configuration details for tenant-based access control, including tenant registration, naming, and avatar script.
   - [VerificationServices](./VerificationServices.md) `chapter`: Defines user-related verification features such as password resets and two-factor authentication (2FA).

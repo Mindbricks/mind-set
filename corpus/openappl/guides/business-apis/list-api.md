@@ -47,7 +47,7 @@ sequenceDiagram
   Note over C,R: with runtimeFilters.filtersEnabled, a JSON body { filters } on the same route
   R->>M: new manager(request, 'rest')
   M->>AS: run afterStartBusinessApi actions
-  M->>M: readParameters (query-string filters → this.<param>)
+  M->>M: readParameters (auto filters → this.filter_<prop>, declared parameters → this.<name>)
   M->>AS: run afterReadParameters actions
   M->>AS: run afterTransposeParameters actions
   M->>M: checkParameters (required / type)
@@ -119,8 +119,16 @@ auto-adds query-string parameters for every property on the data
 object that carries an `isFilterParameter: true` flag in its
 `basicSettings`. Setting it to `false` suppresses both the parameters
 and their WHERE items. Each param becomes part of the request shape: the
-caller passes `?status=paid&priority=$gte-2` and the values land on
-the runtime context, then merge into the WHERE.
+caller passes `?status=paid&priority=$gte-2` and each value binds on
+the runtime context as `this.filter_<prop>` (`this.filter_status`,
+`this.filter_priority`), then merges into the WHERE. Read it under that
+name: a bare `this.<prop>` is at most an alias that exists only where no
+other name owns `<prop>`, and the validator warns on it
+(`MSCRIPT_LIST_AUTO_FILTER_BARE_READ`). An absent filter is `null`. A `whereClause`, a condition or an
+action that must read the caller's value reads `this.filter_<prop>`; to
+read it as `this.<name>` instead, declare the parameter (below), which
+takes it out of the auto-filter set. See the
+[Runtime context card](runtime-context.md).
 
 Properties set as `selectBy` or already declared in
 `requestParameters` are excluded from the auto-filter set: no

@@ -13,9 +13,13 @@ The corpus is at `{{CORPUS}}`.
 
 ## Before the first edit
 
-1. Read `{{CORPUS}}/procedures/blueprint-authoring.md` fully. It is the procedure: the
-   design decisions to settle, the write order, the API shape, value sources, the
-   validation gotchas and the completeness check.
+1. Read the card `{{CORPUS}}/procedures/blueprint-authoring.md` fully. It is the
+   procedure in short: the lane steps and every rule as an id and one line (`BA5.6`).
+   The full text of each section is a page in `{{CORPUS}}/procedures/blueprint-authoring/`
+   (`01-gather-context.md` to `09-loop-and-gate.md`): the design decisions, editing, the
+   write order, the API shape, value sources, the validation gotchas, library functions
+   and the completeness gate. Open a page when a step or a rule you are about to apply
+   needs it, once per run; never read all of them up front.
 2. Read `{{CORPUS}}/procedures/patterns-catalog.md` and `{{CORPUS}}/procedures/pitfalls.md`.
    When the catalog marks a pattern you need as architecture-first, read its guide before
    you design that part.
@@ -30,7 +34,7 @@ The corpus is at `{{CORPUS}}`.
    - `{{CORPUS}}/openappl/guides/best-practices/validator-rules.md` before you write an
      expression or a library body.
 4. Pick the procedure for the part you are writing (same folder):
-   - a domain service: `blueprint-authoring.md`;
+   - a domain service: `blueprint-authoring.md` (the card) and its section pages;
    - `authentication`: `auth-blueprint.md`;
    - `bffService`: `bff-blueprint.md`;
    - `notificationService`: `notifications-blueprint.md`;
@@ -48,6 +52,17 @@ The corpus is at `{{CORPUS}}`.
      a new session, that gets the plan, the service's spec and the blueprint file. Its
      context stays small, and so does the cost. Services that depend on another (a relation,
      an event it consumes) come after it.
+   - **Above about five services, use the lane method** of `{{CORPUS}}/guides/delivery.md`
+     section 2: one source file per service under `blueprint-src/` and an assembly script
+     that validates what it joins, a pilot wave of two or three lanes whose lessons go into
+     the brief before the rest start (no rule broadcasts to running lanes), the BFF and
+     notification lanes after the services, reviewers that apply their own findings. Below
+     that, one session writing one service at a time is cheaper.
+   - **Size the lane and the turn.** A service whose spec is over about 40 KB or about 30
+     APIs is two lanes (objects and read APIs; write APIs and library). No single write (a
+     generator file, a fragment) is above about 20k output tokens: split it. A lane that sat
+     idle past the prompt-cache lifetime is not resumed; a fresh agent starts from its
+     hand-over file, and each repair round is a fresh agent started from a state file.
    - **Without design documents** (the user asked to skip the design, which OpenAPPL allows),
      the user's request is the whole input. Ask the decisions the documents would have
      settled as you reach them: roles, ownership, tenancy, required values, notifications.
@@ -72,7 +87,7 @@ For every element (a setting, a data object, a property, an API, an action):
    `{{CORPUS}}/openappl/compiler/12-derived-surface.md` and do not declare those elements
    again yourself.
 
-Write in the order of `blueprint-authoring.md` section 4: project settings, then
+Write in the order of section 4 of the procedure (`blueprint-authoring/04-write-order.md`): project settings, then
 authentication, then each service (data objects and properties before the APIs that use
 them), then the platform modules.
 
@@ -83,7 +98,7 @@ them), then the platform modules.
   open item. An unknown key is not ignored: it is an error.
 - **One value source per stored value.** Every required property must get its value on
   create from exactly one place: a data clause item, the session (`sessionSettings`), a
-  static join, a default, or a sequence. See section 6 of `blueprint-authoring.md`. A
+  static join, a default, or a sequence. See `blueprint-authoring/06-value-sources.md`. A
   property required only while a condition holds keeps `isRequired: false` and takes a
   `basicSettings.requirementCheck`; a rule on a built-in auth user API is an
   `authentication.builtInApiChecks` entry, never a custom API of the same name.
@@ -119,7 +134,8 @@ After every edit:
 
 1. Run `mindset validate <blueprint-file>` (when `mindset` is not on the `PATH`: `npx @mindbricks/mind-set validate <blueprint-file>`). It checks structure only: unknown
    properties, types, enum values, required fields and the root. See
-   `{{CORPUS}}/guides/validate.md`.
+   `{{CORPUS}}/guides/validate.md`. In a lane that writes per-service source files, the
+   assembly script runs it and prints one line; it is not a turn of its own.
 2. If the environment offers a semantic OpenAPPL validator (an OpenAPPL validator
    service, or the validation tool of a compiler or hosting platform you are connected
    to), run it too. It knows the rules a schema cannot express, such as a missing value
@@ -144,6 +160,6 @@ After every edit:
   validator (when there is one) reports no errors;
 - `mindset spec-coverage` is OK when there are design documents;
 - every data object, API and setting in the design inputs is in the blueprint (the
-  completeness check of `blueprint-authoring.md` section 9);
+  completeness gate, rule `BA9.6` of `blueprint-authoring/09-loop-and-gate.md`);
 - your report lists what you wrote, the warnings that remain and why, and every open
   item.

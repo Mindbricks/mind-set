@@ -46,7 +46,9 @@ graph LR
 ```
 
 After all children settle, each child's result lands on the context
-under its own `contextPropertyName` (or its `name` when not set).
+under its own `contextPropertyName` (or its `name` when not set). That
+name default is the parallel container's; a loop's inner actions do not
+get it (see [Step results](#step-results)).
 
 ### Behaviour
 
@@ -120,7 +122,12 @@ concurrency use `parallelActions`.
 ### Step results
 
 Each iteration returns a record keyed by the inner action's `name`
-with that action's result. When an inner action declares a
+with that action's result. An inner action WITHOUT a
+`contextPropertyName` is not published on `this` under its name: a later
+inner action reads it as `this.stepResults['<actionName>_<stepIndex>']`
+(or `stepResults[...]` in the step's own scope), and after the loop it is
+`this.<loopName>[i].<actionName>`. Give every inner action whose result
+another action reads a `contextPropertyName`. When an inner action declares a
 `contextPropertyName`, the service publishes the step's result both on
 the context as `this.<innerContextPropertyName>` (the documented
 access path, naming the last step in which that action RAN: the

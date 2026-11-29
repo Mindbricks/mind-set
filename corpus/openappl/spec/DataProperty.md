@@ -37,6 +37,7 @@ Pattern rules:
 | `ENUM_TYPO_VALUE` | warning | Property "…" has enum options "…" and "…" that are one edit apart — almost always one intended value drifting in spelling. |
 | `PROPERTY_SOURCE_MUTEX` | error | Property "…" has both sessionSettings.sessionParam and staticJoin.jointSource configured. |
 | `PROPERTY_UPLOAD_FIELD_OUTSIDE_BUCKET_TWIN` | warning | Property "…" sets uploadSettings.fromUploadField, which only a column of a RemoteBucket / NativeBucket {name}RemoteFile twin (remoteBucketSettings.additionalColumns) uses: the bucket's upload route copies that multipart … |
+| `RELATION_DB_FOREIGN_KEY_BLOCKS_HARD_DELETE` | warning | Property "…" sets relationSettings.dbForeignKey: true onto "…", which hard-deletes its rows (basicSettings.useSoftDelete is false). |
 | `RELATION_SETNULL_ON_REQUIRED_FK` | error | Property "…" is a NOT NULL column (isRequired true) whose relation declares onDeleteAction "setNull" — deleting the related parent generates a cascade that writes NULL into this NOT NULL foreign key, a guaranteed … |
 | `RELATION_SETNULL_ON_REQUIRED_RELATION` | warning | Property "…" declares relationIsRequired: true (the relation must resolve) together with onDeleteAction "setNull" — after the related parent is deleted, the cascade nulls this FK and the required relation no longer … |
 | `REQUIRED_FIELD_MISSING` | error | sessionParam is required |

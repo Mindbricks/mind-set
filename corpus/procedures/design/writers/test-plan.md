@@ -119,7 +119,12 @@ flows are tested it reads:
   registered customer, each custom role of `auth-spec`, the superadmin) and
   which API families each one calls. Name roles exactly as `auth-spec`
   declares them. Credentials are never written here; the procedure resolves
-  them at run time.
+  them at run time. State the **absolute roles**: `superAdmin` passes every
+  role, ownership and permission gate of an API that requires login, and
+  `tenantOwner` does the same on an API under the tenant filter, besides any
+  `absoluteRoles` the spec authors. They never bypass the tenant scope of a
+  query, the login gate or `requiredCallerKind`. A refusal case never uses an
+  absolute role as the refused actor.
 - **Service Flows** - one `### <serviceName>` per `services` entry. Under it:
   the happy-path chain (create -> read -> list -> update -> delete, or the
   service's own lifecycle), then one bullet per API case
@@ -127,7 +132,8 @@ flows are tested it reads:
   as `services` does.
 - **Cross-Service Flows** - the fixture chains that cross services (a
   catalog item is created, ordered, then reviewed) and what each hop asserts.
-- **Failure & Edge Cases** - role denials (the actor that must be refused),
+- **Failure & Edge Cases** - role denials (the actor that must be refused: a
+  role that is NOT absolute on that API),
   ownership (another user's record), validation (the required or malformed
   field), state-machine refusals (a transition from the wrong state) and
   partial writes (an action that fails after an earlier write).
@@ -135,7 +141,15 @@ flows are tested it reads:
   paid order has its payment, the read store agrees with the write store.
 - **Transport-Only APIs** - the kafka / cron / internal / M2M rows: which
   ones the test transport drives, and which are skipped with a
-  `STATIC-TRANSPORT` reason.
+  `STATIC-TRANSPORT` reason. State the **MCP exclusions** here as well: every
+  REST Business API the specs author is published as an MCP tool unless the
+  spec sets `blockMcp: true`, so the plan lists the APIs excluded from MCP
+  (payment steps with card input, 3DS and other frontend-only flows) and
+  asserts no tool for them. The built-in APIs of the generated system
+  services follow the compiler's own exposure list instead: their delete and
+  role-gated APIs (the user and session deletes, for example) are never tools,
+  so the plan expects no tool for them either. For every other API the MCP
+  surface is one more transport of the same case, not a separate case.
 - **Environment & Data** - the mocks the test environment must run with
   (payment, decision providers, fiscal behavior), the fixtures each flow
   creates, and the story of the sample data the suite expects.

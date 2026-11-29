@@ -3,6 +3,39 @@
 The package follows semantic versioning. Each release names the OpenAPPL version of its
 corpus (`openappl.version` in `package.json`).
 
+## 0.3.0
+
+- The corpus is OpenAPPL 1.106.0 (0.2.4 shipped 1.105.0): `mindset validate` accepts
+  `relationSettings.dbForeignKey` (an opt-in database foreign key for a relation onto an object of
+  the same service) and `userSettings.loginThrottle` (the password-login throttle), and the guides
+  describe them.
+- **The authoring procedure is a card.** `procedures/blueprint-authoring.md` is a short service-lane
+  card (the lane steps and every rule as one line with an id `BA<section>.<k>`); the full text moved,
+  unchanged, into nine section pages under `procedures/blueprint-authoring/` (`01-gather-context.md`
+  to `09-loop-and-gate.md`). The authoring skill reads the card first and opens a section page
+  only when a step or a rule needs it. Links to the old anchors resolve to the section pages.
+- **The lane method is the default above about five services** (`guides/delivery.md` section 2,
+  the authoring and review skills): a frozen pilot-wave brief, the BFF and notification services
+  after the services, warm reviewers, a service over about 40 KB or 30 APIs split, no write above
+  about 20k output tokens, a fresh repair agent per round, every brief fact citing the corpus.
+- **What `this` holds, per API type and step** (`openappl/guides/business-apis/runtime-context.md`): the
+  runtime-binding card, checked against the compiler's templates. It names `this.filter_<prop>`
+  (and the `this.<prop>` alias where nothing else owns the name) for list filters, the loop
+  scope, `this.callerTenantId` (the effective tenant of any call) and the parameter name versus
+  its wire key; the passages that said otherwise are corrected.
+- **One page per validator code** under `openappl/guides/best-practices/validator-codes/` (what it means,
+  how to fix it, when it may stay), starting with the codes agents met most; the review and
+  ledger guides link them.
+- **Design writers** record the contracts the compiler enforces: the microservice definitions
+  mark every event payload key `required` or `nullable (<when>)` and bind a nullable key as an
+  optional consumer parameter; service and BFF specs pin the exact property subset of a view or
+  aggregate, `id` included; the test plan names the APIs that MCP exposure leaves out.
+- **`mindset doctor --compiler-version <x.y.z>`** reports the OpenAPPL version of the compiler
+  you build with (else the one a Genesis client last wrote to `~/.mind-set/compiler.json`) and
+  exits 1 when the corpus is older; `mindset uninstall` removes that file.
+- The retired-property warning no longer fires on an empty value (`""`, null, `[]`, `{}`), which
+  the guides call "not set".
+
 ## 0.2.4
 
 - The corpus is OpenAPPL 1.105.0, the version the compiler runs since 2026-11-28 (0.2.3

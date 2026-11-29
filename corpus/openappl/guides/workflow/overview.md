@@ -46,9 +46,15 @@ the store but absent from every milestone is inert.
 ```
 
 The action **name** is the link between store and workflow. The
-result of each action lands on the runtime context under
-`contextPropertyName` (defaults to the action's name when absent);
-downstream actions read it as `this.<contextPropertyName>`.
+result of each action a milestone (or a `parallelActions` container)
+runs lands on the runtime context under `contextPropertyName`, or under
+the action's name when that is absent; downstream actions read it as
+`this.<contextPropertyName>`. A `loopActions` inner action is the
+exception: it reaches `this` only through its own
+`contextPropertyName`, so without one its result is readable only from
+the loop's step results (see
+[Parallel and loops](parallel-and-loops.md#step-results) and the
+[Runtime context card](../business-apis/runtime-context.md)).
 
 ## Authoring actions and workflow
 

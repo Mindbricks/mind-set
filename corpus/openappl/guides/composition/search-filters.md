@@ -32,7 +32,8 @@ on a `list`-type API:
 
 The service runs a pre-query step: when `condition` is truthy, it issues
 an ES query for `keyword` across `searchProperties` on the main
-object's index, takes the resulting id array, and folds it into the
+object's index (on the view's index for a list bound to a stored DataView,
+see below), takes the resulting id array, and folds it into the
 main WHERE clause as `id IN (...)`. The DB query then runs with that
 constraint *plus* every other filter (permission, membership, joint,
 runtime, base WHERE). An empty / skipped search contributes no
@@ -107,6 +108,27 @@ keyword branch only**: the array branch is an exact `terms` ID-join,
 which is legitimate on a numeric key and is never dropped. And a search
 whose target data object cannot be resolved at emission time keeps every
 declared property, because there is no mapping to ask.
+
+## On a list bound to a stored DataView
+
+When the list sets `apiOptions.dataViewName` to a **stored** view, the list
+reads its rows from the view's own index, and the search filter follows it:
+the search runs on that same view index, and `searchProperties` name view
+columns. A view column can be a main-object column the view projects or an
+aggregate path such as `author.name`, which the object itself does not carry.
+Validation resolves each entry against the view and refuses one the view does
+not carry (`PROPERTY_NOT_FOUND`), and the compiler resolves each entry against
+the mapping the view index is created with, using the same per-field rule as
+above: the analyzed `ftext` sub-field where the view mapping carries it, the
+bare field for a plain keyword, and a field that cannot answer a `match` is
+dropped. The matching view documents' ids then narrow the view read as
+`id IN (...)`, exactly as they narrow a database read.
+
+A **read-time** (dynamic) view has no index of its own: such a list reads the
+main object from the database and joins the view per row, so its search filter
+runs on the main object's index, and `searchProperties` name the main object's
+own properties: a view-only aggregate path is refused there, because its
+first segment is not a property of the object.
 
 ## Worked example
 

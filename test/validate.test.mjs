@@ -146,6 +146,31 @@ describe('validator on the OpenAPPL schema', { skip }, () => {
     assert.equal(res.warnings[0].path, '$.services[0].serviceSettings.serviceOptions.dbType');
   });
 
+  test('a RETIRED property is a warning that quotes its doc (#9678 f: paginationEnabled)', () => {
+    const todo = readJson(path.join(VALID, 'todo.json'));
+    const api = todo.services[0].businessLogic[0];
+    api.query = { ...(api.query ?? {}), paginationOptions: { paginationEnabled: false } };
+    const res = validateBlueprint(schema, todo);
+    assert.equal(res.errors.length, 0);
+    const retired = res.warnings.filter((w) => w.rule === 'retired-property');
+    assert.equal(retired.length, 1);
+    assert.equal(retired[0].path, '$.services[0].businessLogic[0].query.paginationOptions.paginationEnabled');
+    assert.match(retired[0].message, /retired and has no effect\..*unpaged: true/);
+    // the unedited fixture draws none
+    const clean = validateBlueprint(schema, readJson(path.join(VALID, 'todo.json')));
+    assert.equal(clean.warnings.filter((w) => w.rule === 'retired-property').length, 0);
+  });
+
+  test('an EMPTY retired property is "not set" and draws no warning (P4b)', () => {
+    for (const empty of ['', '  ', null]) {
+      const todo = readJson(path.join(VALID, 'todo.json'));
+      const api = todo.services[0].businessLogic[0];
+      api.query = { ...(api.query ?? {}), paginationOptions: { paginationEnabled: empty } };
+      const res = validateBlueprint(schema, todo);
+      assert.equal(res.warnings.filter((w) => w.rule === 'retired-property').length, 0, JSON.stringify(empty));
+    }
+  });
+
   test('scalar root metadata is allowed, an object under an unknown root key is not', () => {
     const todo = readJson(path.join(VALID, 'todo.json'));
     todo.projectId = 'abc';

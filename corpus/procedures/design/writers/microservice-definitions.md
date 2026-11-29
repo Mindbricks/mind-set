@@ -227,6 +227,30 @@ Consumer | Outcome applier`.
   (`decision in {auto_approve, auto_reject, escalate, admin_approve,
   admin_reject}`). Every producer emits only these values; every consumer
   accepts all of them. One dialect per project.
+- **Nullability per key:** write `required` or `nullable (<when>)` beside every
+  payload key. A key is `required` only when EVERY producer path that emits the
+  topic sets it to a non-null value (including AI, cron and M2M paths); a key a
+  producer may leave null or omit is `nullable`. A consumer binds a `nullable`
+  key as an OPTIONAL parameter and handles the absence in its flow: a required
+  consumer parameter on a nullable key rejects every event that carries null,
+  silently, before the handler runs. The consumer parameter's `required` follows
+  this column.
+- **A record event carries `id`:** a row whose payload is a record (a derived
+  event of a data object, or an explicit event about one record) lists `id` as a
+  payload key, and the consumer finds, dedups and joins on it, never on a name
+  or a label. A row whose payload is a computed message (a report, a batch
+  result) says so and names the key that identifies the subject.
+- **Wire units, stated once per quantity:** the document states, in one `Units`
+  line under `## Event Contracts`, the unit and scale of every quantity that
+  crosses a service boundary (money: integer minor units of the named currency or
+  decimal base units; stock and ledger quantities: integer at the ledger scale or
+  a decimal in the base unit of measure; durations: seconds or milliseconds;
+  rates: fraction or percent). One quantity has ONE wire unit in every row and in
+  every later document; a row never restates the unit in different words, and a
+  service that stores another unit converts at its own edge and says so in its
+  spec. A ledger's own rule applies (a ledger row read through an API, an event
+  or a view is in the major unit and a consumer never divides; a write and an
+  in-process call take the stored integer): name which of the two a key is.
 - **Role audiences need no ids in the payload.** A row whose audience is a
   whole role (all admins, all moderators) names that role in the consumer
   cell: the notification layer fans out to a role audience itself. Only a
@@ -321,7 +345,9 @@ list it. One row per agent:
 - Every multi-step distributed flow is a named saga whose steps agree with the
   Event Contracts rows.
 - Every Event Contracts row: lowercase codename-prefixed topic, emission,
-  bare payload keys with value sets, a real consumer, an exact applier.
+  bare payload keys with value sets and nullability, `id` on a record event, a
+  real consumer, an exact applier; one `Units` line covers every quantity that
+  crosses a service boundary.
 - `## AI Agents` lists only agentic AI, or `- (none)`.
 
 ## Output

@@ -39,12 +39,14 @@ against them.
 | Family | Reference names |
 |---|---|
 | Identity | `SERVICE_NAME`, `SERVICE_URL`, `PROJECT_CODENAME`, `HTTP_PORT`, `SERVICE_KID`, `SERVICE_PRIVATE_KEY_PEM` (secret) |
+| HTTP listener | `HTTP_KEEPALIVE_TIMEOUT_MS` (default 65000, above the usual 60 s load-balancer idle timeout), `HTTP_HEADERS_TIMEOUT_MS` (default keep-alive + 1000; always above it), `HTTP_REQUEST_TIMEOUT_MS` (default 300000); an invalid value falls back to the default with a log |
 | Environment | `CONFIG_ENV`: `dev`, `preview` (also `test`), `staging` (also `stage`), `prod`; unset means `prod` |
 | Peer services | `AUTH_SERVICE_URL`; `SERVICE_<NAME>_URL` for each sibling, `<NAME>` upper-cased with non-alphanumerics as `_` |
 | Relational store | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` (secret), pool settings |
 | Document store | `MONGO_HOST`, `MONGO_PORT`, `MONGO_DB_NAME`, `MONGO_USER`, `MONGO_PASSWORD` (secret) |
 | Cache, bus, search | `REDIS_URL`; `KAFKA_BROKERS`; `ELASTIC_HOST`, `ELASTIC_USER`, `ELASTIC_PASSWORD` (secret) |
-| Session and cookies | `SESSION_TOKEN_NAME`, `COOKIE_DOMAINS`, `COOKIE_SECURE`, `ALLOWED_ORIGINS` |
+| Session and cookies | `SESSION_TOKEN_NAME`, `COOKIE_DOMAINS`, `COOKIE_SECURE` |
+| Browser origins (CORS) | `FRONTEND_URL` (trusted by default), `ALLOWED_ORIGINS` (further trusted origins; the whole list under `CORS_CONTROL_ACTIVE=true`), `CORS_ALLOW_SUBDOMAINS` (subdomains of a listed host only); without control the test slot answers other origins `*` without credentials |
 | Providers | `<FAMILY>_<NAME>_<KEY>`, `<NAME>` being the provider entry's name upper-cased: `PAYMENT_PROVIDER_<NAME>_SECRET_KEY`, `AI_PROVIDER_<NAME>_API_KEY`, `DECISION_PROVIDER_<NAME>_API_KEY`, `NOTIFICATION_PROVIDER_<NAME>_<KEY>`, `GRAPH_<NAME>_URI`, `BUCKET_<NAME>_<KEY>` |
 | Storage | `NATIVEBUCKET_ENDPOINT`, `NATIVEBUCKET_ACCESS_KEY_ID`, `NATIVEBUCKET_SECRET_ACCESS_KEY` (secret), `BUCKET_TOKEN_SECRET` (secret) |
 | Bootstrap | `SUPER_ADMIN_IDENTIFIER`, `SUPER_ADMIN_PASSWORD` (the first operator's bootstrap credential, see [chapter 9.1](09-01-authentication-and-sessions.md)) |

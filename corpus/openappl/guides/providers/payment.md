@@ -211,7 +211,10 @@ generated service's decisions, never the caller's:
 
 - `providerOptions` keys that would change them are refused with
   `400 PAYMENT_PROVIDER_OPTION_NOT_ALLOWED` before the provider is called
-  (the per-brand lists are below).
+  (the per-brand lists are below; Stripe's full allow-list is
+  [Caller provider options](#caller-provider-options)). A literal
+  `providerOptions` the blueprint fixes is checked against that list at
+  validation.
 - Money-routing fields (a credited wallet, a fee, a sub-merchant key or
   price) sent by a caller are refused with `400 PAYMENT_ROUTING_FIELD_FORBIDDEN`.
 - A start that carries card data (`cardInfo`) or a `saveCard` flag (any
@@ -826,6 +829,24 @@ the first invoice expanded; Stripe charges the saved card at once:
 - Accepting is irreversible (Stripe closes the dispute and applies the
   chargeback); the answer is forced to `statusLiteral: 'accepted'` because
   Stripe reports `lost` after close.
+
+### Caller provider options
+
+The keys a caller may put in `providerOptions` when a Stripe payment intent
+is created. Anything else is refused before Stripe is called:
+
+| Kind | Keys | Answer |
+|---|---|---|
+| provider extras (accepted) | `description`, `metadata`, `statement_descriptor`, `statement_descriptor_suffix`, `receipt_email`, `payment_method_types`, `payment_method_options`, `payment_method_configuration`, `automatic_payment_methods`, `confirm`, `error_on_requires_action`, `use_stripe_sdk`, `shipping`, `mandate_data`, `radar_options`, `mockScenario` | sent to Stripe (containers are scanned at every depth for the denied names above) |
+| framework-owned (accepted, overwritten) | `amount`, `currency`, `return_url`, `capture_method` | the service's own value wins |
+| money routing | `transfer_data`, `application_fee_amount`, `application_fee`, `on_behalf_of`, `transfer_group`, `destination` | `400 PAYMENT_ROUTING_FIELD_FORBIDDEN` |
+| any other key (a hosted-checkout `locale`, `customer`, `payment_method`, `off_session`, `setup_future_usage`, ...) | | `400 PAYMENT_PROVIDER_OPTION_NOT_ALLOWED` |
+
+A blueprint that fixes the options itself (the `transform` or `defaultValue`
+of a `providerOptions` request parameter on a start-stage `PaymentAction`'s
+API) is checked against this list at validation: a refused key is the error
+[`PAYMENT_PROVIDER_OPTION_NOT_ALLOWED`](../best-practices/validator-codes/payment-provider-option-not-allowed.md),
+because the route would refuse every payment it starts.
 
 ### Refusal codes
 

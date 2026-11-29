@@ -93,7 +93,10 @@ create one - that service reads locally.
 - **aggregates** - joined records by key matching, `oneToMany: true` for
   arrays and `false` for a single related record. `lookups` are deprecated -
   every single-record join is a `oneToMany: false` aggregate. Each aggregate
-  pins the EXACT property subset (never "all fields"), a condition intent when
+  pins the EXACT property subset (never "all fields") and that subset
+  always includes `id` (the child record's key: only the listed fields reach the
+  view, so a consumer that links, keys or deduplicates a row has nothing to use
+  without it), a condition intent when
   the join applies to some parent rows only, a check-in intent when the
   parent key is an array, and join keys VERIFIED against the service specs'
   property tables (exact names - never guessed, pluralized or invented).
@@ -159,8 +162,9 @@ Worked example (shape, not content):
 3. Public and consumer surfaces are covered before admin queues.
 4. Every view has an isStored decision with a staleness statement and at
    least one consumer; no orphan views, no `lookups`.
-5. Every aggregate and stat is a table row with exact keys and literals; user
-   identity joins select only `fullname` / `avatar`.
+5. Every aggregate and stat is a table row with exact keys and literals; every
+   aggregate's `properties` includes `id`; user identity joins select only
+   `fullname` / `avatar` (and `id`).
 6. The Summary table matches the view list one to one; unknowns are `OPEN`.
 
 ## Output

@@ -181,8 +181,16 @@ env files.
 }
 ```
 
-Cross-origin control for all services. `allowAllSubdomains` accepts any
-subdomain of the same domain (useful for tenant-per-subdomain apps).
+Cross-origin (CORS) control for all services. Without it (`useCorsControl`
+false, the default) a service trusts only its own frontend origin
+(`FRONTEND_URL`, plus `ALLOWED_ORIGINS` set at deploy time; `http://localhost`
+on the dev slot); on the test slot every other origin gets `*` without
+credentials, so bearer-token frontends work from any host. With it,
+`allowedOrigins` is the whole list on the deployed slots, so include your
+frontend. `allowAllSubdomains` also trusts subdomains of
+each listed host (list `https://myapp.com` to accept `https://tenant.myapp.com`,
+useful for tenant-per-subdomain apps); it never reaches a sibling host or a
+shared platform domain. An origin that is not trusted gets no CORS headers.
 Pattern: [`CorsSettings`](../../spec/CorsSettings.md).
 
 ### `pipelineTemplates`

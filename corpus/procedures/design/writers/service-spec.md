@@ -398,7 +398,10 @@ One service name per bullet, `- (none)` when none.
   Copy identity keys from the msd Event Contracts table verbatim; the producer
   populates every named key on every path, including AI and M2M callback
   paths (look the owner up and stamp it). `...Url` keys carry fetchable
-  signed URLs, never file ids.
+  signed URLs, never file ids. Give every key its enum value set and its
+  nullability (`required` or `nullable (<when>)`) exactly as the msd row does;
+  a record event lists `id`; a quantity key names its wire unit by the msd
+  `Units` line, never in new words.
 - **Consumed** - a mirror entry for every `trigger: kafka` API, stating the
   producer's mechanism. A kafka-triggered API unwraps the envelope: its params
   bind the record's BARE key (`old.<prop>` for an update's pre-change row).
@@ -488,6 +491,19 @@ lands here - never invented, never paraphrased into pseudo-configuration.
 - **Providers** are referenced BY NAME from the provider snapshot; only
   shipped brands (provider-shipped-state canon); no credentials.
 - **Enum casing** is project canon: one casing per enum, passive status forms.
+- **Units are stated once per quantity.** A property or parameter that holds a
+  money, stock, ledger, duration or rate quantity names its unit once, in the
+  msd `Units` wording (`amount` in minor units, `quantity` in the base unit of
+  measure); the same quantity is never "minor units" here and "base units" in
+  another table or a sibling spec. A stored unit that differs from the wire unit
+  states the conversion at the edge that does it.
+- **No provider extras the adapter does not accept.** A payment action's
+  `providerOptions` (and the same block of any provider call) holds only keys on
+  the chosen adapter's allow-list; any other key (a hosted-checkout `locale`, a
+  money routing field, a capture mode) is refused at the first call. A
+  preference the adapter has no list entry for is written as a note for the
+  provider configuration, not as an option; when the allow-list is not at hand,
+  write no `providerOptions` and say so.
 - **Topic strings** are derived and lowercase; consuming an event is a
   Business API with `trigger: kafka <exact topic>`, never a pattern.
 
@@ -504,7 +520,8 @@ lands here - never invented, never paraphrased into pseudo-configuration.
   indexes), target-role validations.
 - Every Event Contracts row this service touches is in `## Events` and
   `## Side-effects & Integrity`, and every identity key it names is populated
-  by this service's producers on every path.
+  by this service's producers on every path; each key carries its value set
+  and nullability, and a record event carries `id`.
 - Content moderation on this service's own objects is `objectModeration`
   (`objectSettings.objectModeration`), not a hand-designed pipeline: declare
   the object, its `policy` and the other block fields; the pattern emits the

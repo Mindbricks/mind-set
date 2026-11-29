@@ -392,6 +392,7 @@ Every pattern class in the OpenAPPL ontology, alphabetically. Use this index to 
 - [LoginDefTenantSettings](./LoginDefTenantSettings.md)
 - [LoginDefTenantSettingsConfig](./LoginDefTenantSettingsConfig.md)
 - [LoginDefUserSettings](./LoginDefUserSettings.md)
+- [LoginThrottleSettings](./LoginThrottleSettings.md)
 - [LoopAction](./LoopAction.md)
 - [LoyaltyPointsMultiplierPromotion](./LoyaltyPointsMultiplierPromotion.md)
 - [MailAccount](./MailAccount.md)

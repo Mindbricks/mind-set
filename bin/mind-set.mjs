@@ -36,7 +36,7 @@ Usage:
   mindset design-check <docName> [<draft.md>] [--dir <design>] [--roster <file>] [--pipeline <file>] [--json]
   mindset spec-coverage [<blueprint.json>] [--dir <design>] [--ledger <file>] [--json]
   mindset spec-coverage --declare <docName> --reason "<why>" --by "<who>"
-  mindset doctor
+  mindset doctor [--compiler-version <x.y.z>]
   mindset --version | --help
 
 install    copies the document corpus to ~/.mind-set/<version>/ (linked as
@@ -69,14 +69,17 @@ spec-coverage
            0 when covered. The frontend document is reported NOT_CHECKED: the
            frontend is not part of the blueprint.
 doctor     lists the detected agents, the installed skills, the corpus version
-           and its OpenAPPL version.
+           and its OpenAPPL version. It compares that OpenAPPL version with the
+           compiler's (--compiler-version, else the one a compiler client last
+           wrote to ~/.mind-set/compiler.json) and exits 1 when the corpus is
+           older.
 
 Environment: HOME is where the agents live; MIND_SET_HOME moves ~/.mind-set.`;
 
 function parseArgs(argv) {
   const flags = {};
   const positional = [];
-  const valued = new Set(['schema', 'root', 'dir', 'roster', 'pipeline', 'ledger', 'declare', 'reason', 'by']);
+  const valued = new Set(['schema', 'root', 'dir', 'roster', 'pipeline', 'ledger', 'declare', 'reason', 'by', 'compilerVersion']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--') {
@@ -107,7 +110,7 @@ const KNOWN_FLAGS = {
   validate: ['schema', 'root', 'json'],
   'design-check': ['dir', 'roster', 'pipeline', 'json'],
   'spec-coverage': ['dir', 'ledger', 'declare', 'reason', 'by', 'json'],
-  doctor: [],
+  doctor: ['compilerVersion'],
 };
 
 /** The corpus folders to look in: the installed one, ~/.mind-set/current, this package's. */
@@ -237,7 +240,7 @@ async function main(argv) {
     case 'uninstall':
       return uninstall(ctx);
     case 'doctor':
-      return doctor(ctx);
+      return doctor(ctx, { compilerVersion: flags.compilerVersion });
     case 'validate':
       return runValidate(ctx, positional.slice(1), flags);
     case 'design-check':

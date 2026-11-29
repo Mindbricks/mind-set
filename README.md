@@ -52,7 +52,7 @@ design documents and it writes the blueprint directly from your request (the rev
 | `mindset validate <file>... [--schema <path>] [--root <Class>] [--json]` | Structural check of a blueprint against `openappl.json`. |
 | `mindset design-check <docName> [<draft.md>] [--dir <design>] [--roster <file>] [--pipeline <file>] [--json]` | Structural check of one design document (default `design/<docName>.md`) against the design pipeline of the corpus. |
 | `mindset spec-coverage [<blueprint.json>] [--dir <design>] [--ledger <file>] [--json]` | Every document in `design/` produced its artifact in the blueprint, or carries a recorded decline (`--declare <doc> --reason "<why>" --by "<who>"`). |
-| `mindset doctor` | Detected agents, installed skills, corpus version and its OpenAPPL version. |
+| `mindset doctor [--compiler-version <x.y.z>]` | Detected agents, installed skills, corpus version and its OpenAPPL version, and the OpenAPPL version of the compiler (the flag, else what a compiler client last wrote to `~/.mind-set/compiler.json`): it exits 1 when the corpus is older than the compiler, because blueprints written with it miss what the compiler added since (run `mindset update`). |
 
 ### Agents
 

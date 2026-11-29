@@ -579,7 +579,10 @@ Two halves enforce it:
      `subMerchantPrice` in a basket item) is refused with `400`
      `PAYMENT_ROUTING_FIELD_FORBIDDEN` naming the key. Any other key must be on the
      adapter's list of accepted provider extras
-     (`PAYMENT_PROVIDER_OPTION_NOT_ALLOWED` otherwise). `providerOptions` must be a
+     (`PAYMENT_PROVIDER_OPTION_NOT_ALLOWED` otherwise; Stripe's list is in
+     [Caller provider options](../providers/payment.md#caller-provider-options)). A
+     blueprint that fixes `providerOptions` in a parameter's `transform` or
+     `defaultValue` is checked against that list when it is validated. `providerOptions` must be a
      plain object; arrays and other non-plain values are refused with
      `400 PAYMENT_PROVIDER_OPTION_NOT_ALLOWED` before any provider call. `null` and
      an omitted value mean no options.

@@ -9,6 +9,9 @@ A semantic validator reports mistakes that a schema cannot express. These five a
 the compiled service does what the author meant. A compiler may report them under the same
 code; the rule holds either way.
 
+Many other codes have a page in [Validator codes](validator-codes/index.md): what it means,
+how to fix it, and when it may stay. A code without a page is still a real finding (see that index).
+
 | Code | Severity | The mistake |
 |---|---|---|
 | `FETCH_SCALAR_CONSUMED_AS_LIST` | error | a fetch that returns one object is consumed as a list |

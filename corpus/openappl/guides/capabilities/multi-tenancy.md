@@ -362,7 +362,16 @@ this.<tenantName>Id           // manager slots: e.g. this.workspaceId
 this._<tenantName>Id
 this._tenantId                // the generic manager alias for the same id
 this.<tenantName>Codename     // derived from session.tenantCodename
+
+this.callerTenantId           // THE effective tenant of the call (read-only)
 ```
+
+Read the tenant a call runs in as `this.callerTenantId`. It holds the
+session's tenant on a user call, the signed `callerTenantId` claim on a
+machine call (whose session carries no tenant), and the resolved tenant
+header otherwise: the same tenant the service pins its own reads and
+stamps its writes with. A library function reads it on the manager it
+was handed (`api.callerTenantId`).
 
 **The pair is asymmetric, and on purpose.** The tenant ID rides the session
 under the name YOU gave the tenant, because that is the column the auth user

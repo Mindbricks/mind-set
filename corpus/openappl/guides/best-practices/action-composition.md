@@ -151,7 +151,10 @@ inserting a row, and `this.createOutcome` says which case ran (see
 `SendMailAction.body` is MScript — the rendered content comes from a
 prior `RenderDataAction`, whose `template` names an entry of the service
 library's `templates[]` partition and whose result lands on
-`this.welcomeBody` (its `name`, since no `contextPropertyName` is set).
+`this.welcomeBody` (its `name`, since no `contextPropertyName` is set;
+that default holds for a milestone action like this one, not for an
+inner action of a `loopActions` entry, which reaches `this` only through
+its own `contextPropertyName`).
 `SendMailAction` has no template field of its own; the rendering step is
 separate. Its `provider` names an email provider of
 `projectSettings.notificationProvidersSettings`; a send needs either

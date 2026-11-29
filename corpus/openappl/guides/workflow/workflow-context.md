@@ -23,11 +23,12 @@ the order in which they appear are the contract documented here.
 |---|---|---|---|
 | `this.<paramName>` | per-property | `parameters.requestParameters[]` | Each request parameter lands here; the entry's `name` is the field name. |
 | `this.<redisName>` | per-property | `parameters.redisParameters[]` | Each Redis parameter is fetched and assigned the same way. |
-| `this.<actionContextName>` | per-action | An action with `contextPropertyName` set | The action's result. Reads as `this.<contextPropertyName>` (or `this.<name>` when `contextPropertyName` is omitted). |
+| `this.<actionContextName>` | per-action | An action with `contextPropertyName` set | The action's result. Reads as `this.<contextPropertyName>` (or `this.<name>` when `contextPropertyName` is omitted, except for a `loopActions` inner action, which reaches `this` only through its `contextPropertyName`). |
 | `this.<actionName>Error` | `Error` | An action whose `onActionError: "completeApi"` failed | Lets later actions branch on the failure. |
 | `this.decisions` | `Record<string, object>` | Each [`DecisionAction`](../../spec/DecisionAction.md) | `this.decisions.<actionName>.<questionName>` is `{ value, confidence, probabilities, model }`, and `this.decisions.<actionName>._meta` records the model, who answered, low-confidence and unanswered questions and any escalation. Branch on `value`, never on the probability. An authorization check action that reads it is refused (`DECISION_ON_AUTHZ_SURFACE`). |
-| `this.session` | `object \| null` | Auth middleware on the request | `userId`, `roleId`, `tenantCodename`, the tenant id under the project's own name (`<tenantName>Id`), custom claims. There is no generic `session.tenantId`. `null` when `loginRequired: false` and no caller. |
-| `this._tenantId` | `string \| null` | Derived from `session.<tenantName>Id`, then the tenant header, then root | Convenience shortcut. The service also exposes it under the project's own name (`this.<tenantName>Id`). |
+| `this.session` | `object` | Auth middleware on the request | `userId`, `roleId`, `tenantCodename`, the tenant id under the project's own name (`<tenantName>Id`), custom claims. There is no generic `session.tenantId`. With no caller it is `{}` (plus `roles: []`), never `null`. |
+| `this._tenantId` | `string \| null` | Derived from `session.<tenantName>Id`, then the tenant header, then root; a machine call's claimed tenant replaces it (see the [Runtime context card](../business-apis/runtime-context.md#machine-call-service-token)) | The slot the data layer scopes by. Read it as `this.callerTenantId` (next row). The service also mirrors it as `this.<tenantName>Id`, but a same-named request parameter or data property replaces that alias, so do not rely on it. |
+| `this.callerTenantId` | `string \| null` | The tenant the call is scoped to: the session tenant, else a machine call's signed `callerTenantId` claim (from `afterCheckValidLogin`), else the resolved tenant header, else root; `null` on a single-tenant project | The one read for the effective tenant of any call (read-only). The session field is empty on a machine call. |
 
 There is no `this.userId` or `this.userRole` session shortcut: read the
 caller as `this.session.userId` and `this.session.roleId`. A bare
@@ -108,10 +109,12 @@ The exact shape is up to the project's session configuration. In a
 multi-tenant project the tenant id sits under the project's own tenant
 name (`<tenantName>Id`, `workspaceId` above); there is no generic
 `tenantId`. Read every field as `this.session.<field>`
-(`this.session.userId`, `this.session.roleId`); for the tenant,
-`this._tenantId` (see the table above) is the shortcut.
+(`this.session.userId`, `this.session.roleId`); for the tenant a call
+runs in, read `this.callerTenantId` (see the table above): it also holds a
+machine call's tenant, which the session does not.
 
-When `loginRequired: false`, `this.session` may be `null`. Always
+When `loginRequired: false` and nobody is logged in, `this.session` is
+`{}` (plus `roles: []`): `this.session.userId` is `undefined`. Always
 guard MScript against the unauthenticated path.
 
 ### Request parameters
@@ -132,7 +135,10 @@ semantics as request parameters.
 
 An action with `contextPropertyName: "buyer"` writes its result to
 `this.buyer` after the action runs. When `contextPropertyName` is
-omitted, the action's `name` is used:
+omitted, the action's `name` is used (for a milestone action and a
+`parallelActions` child; a `loopActions` inner action without a
+`contextPropertyName` is not published on `this`, see
+[Inside a loop or parallel branch](#inside-a-loop-or-parallel-branch)):
 
 ```json
 { "name": "loadOrder", "targetObject": "Order", "matchValue": { "js": "this.orderId" }, "localKey": "id", "writeToResponse": false }
@@ -316,7 +322,11 @@ extra fields:
 | `this.crudItem` | Alias of the current element. Always populated unless `loopItemName === 'crudItem'`. |
 
 Inner actions read `this.<loopItemName>` (or `this.crudItem`) for
-the current item. The outer context is still readable: loops do not
+the current item. An inner action's result reaches `this` only under its
+own `contextPropertyName` (and, for an object item, as
+`this.<loopItemName>.<contextPropertyName>`); an inner action without
+one is readable only from the step results
+(`this.stepResults['<actionName>_<stepIndex>']`). The outer context is still readable: loops do not
 shadow the parent unless the inner step's own
 `contextPropertyName` collides with a parent field.
 

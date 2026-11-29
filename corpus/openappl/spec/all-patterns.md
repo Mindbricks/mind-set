@@ -392,6 +392,7 @@ The specification page of every pattern, alphabetically. Each page has the full 
 - [LoginDefTenantSettings](./LoginDefTenantSettings.md)
 - [LoginDefTenantSettingsConfig](./LoginDefTenantSettingsConfig.md)
 - [LoginDefUserSettings](./LoginDefUserSettings.md)
+- [LoginThrottleSettings](./LoginThrottleSettings.md)
 - [LoopAction](./LoopAction.md)
 - [LoyaltyPointsMultiplierPromotion](./LoyaltyPointsMultiplierPromotion.md)
 - [MailAccount](./MailAccount.md)

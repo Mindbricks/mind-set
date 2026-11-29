@@ -31,6 +31,11 @@ Everything the workflow touches is a property of the live manager:
   `this.session.<tenantName>Id`). There is no generic
   `this.session.tenantId`: nothing stamps it. `this._tenantId` is the
   manager's alias for the same value and is not a session field.
+- **The effective tenant** of any call is `this.callerTenantId`: the user
+  session's tenant, a machine call's signed `callerTenantId` claim, or the
+  resolved tenant header, whichever the call carries (the root tenant when
+  it carries none, `null` on a single-tenant project). Read it instead of
+  the session field, which is empty on a machine call.
 - **The route id** of a get / update / delete api is `this.<dataName>Id`
   (`this.orderId` for an `order` api): the read-parameters step reads the
   `:id` / `:orderId` path segment (or a body / query `id`) into it. There

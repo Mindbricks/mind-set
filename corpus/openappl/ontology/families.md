@@ -46,8 +46,8 @@ Patterns grouped by domain and family. A **domain** is the root, a service, a mo
 - [ClamAvSettingsConfig](./ClamAvSettingsConfig.md): ClamAV connection configuration: protocol picks REST (url) or clamd INSTREAM (host:port), and scanTimeoutMs bounds every scan.
 - [ComputeResourceProfile](./ComputeResourceProfile.md): The resource envelope of a ComputeJob (docs/ADR-calculation-layer.md §9).
 - [ComputeSettings](./ComputeSettings.md): Project-level compute-layer configuration (docs/ADR-calculation-layer.md §10).
-- [CorsSettings](./CorsSettings.md): Defines CORS settings for service accesses.
-- [CorsSettingsConfig](./CorsSettingsConfig.md): Defines the configuration for CORS settings.
+- [CorsSettings](./CorsSettings.md): Defines which browser origins may call the services cross-origin (CORS).
+- [CorsSettingsConfig](./CorsSettingsConfig.md): The origin allow-list used when useCorsControl is true.
 - [DataMapSimpleItem](./DataMapSimpleItem.md): Represents a single key-value pair used in most context.
 - [DecisionCapabilities](./DecisionCapabilities.md): Per-entry capability flags for a DecisionProvider — which question types the adapter behind this entry supports and the ceilings it enforces (mirrors PaymentCapabilities).
 - [DecisionProvider](./DecisionProvider.md): A named calibrated decision provider configuration.
@@ -555,6 +555,7 @@ Patterns grouped by domain and family. A **domain** is the root, a service, a mo
 - [LoginDefTenantSettings](./LoginDefTenantSettings.md): Specifies how tenant-based access control is structured for multi-tenant projects.
 - [LoginDefTenantSettingsConfig](./LoginDefTenantSettingsConfig.md): Configuration details for tenant-based access control, including tenant registration, naming, and avatar script.
 - [LoginDefUserSettings](./LoginDefUserSettings.md): Defines how users are stored, managed, and authenticated within the project.
+- [LoginThrottleSettings](./LoginThrottleSettings.md): The limits of the password-login throttle (`authentication.loginDefinition.userSettings.loginThrottle`).
 
 ### SocialLoginSettings
 

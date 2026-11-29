@@ -79,9 +79,13 @@ So given an inner action `calculatePrice` with
 that runs later in the same iteration.
 
 After the loop returns, the outer return value is the array of
-per-iteration records: `[{ inner1: ..., inner2: ... }, ...]`. Inner actions
-that omit `contextPropertyName` still execute but do not contribute
-to the per-iteration record.
+per-iteration records: `[{ inner1: ..., inner2: ... }, ...]`, one key per
+inner action `name`, whether or not it declares a `contextPropertyName`.
+An inner action that omits `contextPropertyName` is NOT published on
+`this` under its name (the action-name default of a milestone action
+does not apply inside a loop): read it as
+`this.stepResults['<actionName>_<stepIndex>']` during the loop, or as
+`this.<loopName>[i].<actionName>` after it.
 
 Each iteration owns its own per-iteration record. Iterations run one at
 a time (also with `isParallel: true`, see below), so a step can read
@@ -219,6 +223,8 @@ and contributes to `contextPropertyName` resolution in the validator.
 
 ## See also
 
+- [Runtime context card](../business-apis/runtime-context.md): what `this`
+  holds per API type and step, checked against the generated code.
 - [Syntax](syntax.md): `this` binding basics.
 - [MScript overview](overview.md#writing-mscript-across-languages): the
   per-language context-binding table.

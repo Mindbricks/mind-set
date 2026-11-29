@@ -309,6 +309,37 @@ describe('doctor', () => {
     assert.match(res.stdout, /Codex: not detected/);
   });
 
+  test('#9676 compares the corpus with the OpenAPPL version the compiler runs: older exits 1, equal or newer is fine', () => {
+    const pkg = makePackage('0.1.0');
+    const home = makeHome({ claude: true });
+    assert.equal(run(pkg, home, ['install']).code, 0);
+    // Nothing reported yet: no compiler line, no problem.
+    const none = run(pkg, home, ['doctor']);
+    assert.equal(none.code, 0);
+    assert.doesNotMatch(none.stdout, /compiler OpenAPPL/);
+
+    const older = run(pkg, home, ['doctor', '--compiler-version', '10.0.0']);
+    assert.equal(older.code, 1, older.stdout);
+    assert.match(older.stdout, /compiler OpenAPPL: 10\.0\.0 \(reported by --compiler-version\)/);
+    assert.match(older.stdout, /the corpus is OpenAPPL 9\.9\.9-test, older than the compiler's OpenAPPL 10\.0\.0/);
+    assert.match(older.stdout, /mindset update/);
+    for (const v of ['9.9.9', '9.0.0']) {
+      assert.equal(run(pkg, home, ['doctor', `--compiler-version=${v}`]).code, 0, `a ${v} compiler is not newer`);
+    }
+
+    // What a compiler client last reported (genesis-set writes it).
+    const file = path.join(home, '.mind-set', 'compiler.json');
+    fs.writeFileSync(file, JSON.stringify({ openapplVersion: '9.10.0', reportedBy: 'a compiler client', reportedAt: '2026-11-28T10:00:00.000Z' }));
+    const reported = run(pkg, home, ['doctor']);
+    assert.equal(reported.code, 1);
+    assert.match(reported.stdout, /compiler OpenAPPL: 9\.10\.0 \(reported by a compiler client at 2026-11-28T10:00:00\.000Z\)/);
+    // The flag wins over the file.
+    assert.equal(run(pkg, home, ['doctor', '--compiler-version', '9.9.9']).code, 0);
+    // uninstall removes the file with the rest of the data folder.
+    assert.equal(run(pkg, home, ['uninstall']).code, 0);
+    assert.equal(fs.existsSync(file), false);
+  });
+
   test('exits 1 when an installed skill went missing', () => {
     const pkg = makePackage('0.1.0');
     const home = makeHome({ claude: true });

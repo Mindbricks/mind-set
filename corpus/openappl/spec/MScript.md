@@ -54,6 +54,7 @@ Pattern rules:
 | `LIB_DBLAYER_RAW_WHERE_USES_MQUERY` | error | MScript … (at line …, column …) |
 | `LIB_MODULE_NOT_FOUND` | warning | MScript calls `LIB.…` but the service library declares no functions[] module, native kernel, or wasm export named "…" (at line …, column …). |
 | `LIB_PROPERTY_NOT_FOUND` | warning | MScript reads `LIB.….…` but module "…" exports no member named "…" (at line …, column …) — the read evaluates to `undefined` at runtime. |
+| `LOOP_INNER_RESULT_NOT_ON_THIS` | warning | MScript reads `this.…` (at line …, column …), but "…" is an inner action of the loop "…" and declares no contextPropertyName. |
 | `MSCRIPT_API_COMPUTED_ACCESS` | warning | MScript reaches the internal-call registry through a COMPUTED member access `API[…]` (at line …, column …). |
 | `MSCRIPT_ASYNC_API_NOT_AWAITED` | error | MScript calls `…` without `await` and then … (at line …, column …). |
 | `MSCRIPT_BARE_IDENTIFIER` | warning | MScript expression is a bare identifier "…". |
@@ -67,6 +68,7 @@ Pattern rules:
 | `MSCRIPT_LEGACY_STRING_FORM` | error | MScript is authored as a bare string — the deprecated single-language form. |
 | `MSCRIPT_LIB_CALL_IN_SYNC_CALLBACK` | warning | MScript tests the result of `LIB.…(…)` (`…`, at line …, column …) inside a non-async callback. |
 | `MSCRIPT_LIB_RESULT_VAR_NOT_AWAITED` | warning | MScript stores the un-awaited result of `LIB.…(…)` in `…` and then reads `…` as a value (…, at line …, column …). |
+| `MSCRIPT_LIST_AUTO_FILTER_BARE_READ` | warning | MScript reads `this.…` (at line …, column …), but "…" is an auto filter of this list api, and an auto filter binds as `this.filter_…` (null when the caller sends no value). |
 | `MSCRIPT_MQUERY_FIELD_NOT_IN_VIEW` | warning | MQuery filter names "…", which stored DataView "…" does not carry. |
 | `MSCRIPT_MQUERY_UNKNOWN_COLUMN` | error | MQuery filter names "…", a column of the related object reached through relation "…" of data object "…" (at line …, column …). |
 | `MSCRIPT_NO_SOURCE_FOR_TARGET_LANGUAGE` | error | MScript carries no source this service's language can read. |

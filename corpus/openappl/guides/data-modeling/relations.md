@@ -27,7 +27,7 @@ A relation is a typed foreign-key reference from one data object to another. In 
 
 Effect, by engine:
 
-- **PostgreSQL:** a `userId UUID NOT NULL` column (NOT NULL because `basicSettings.isRequired` is `true`, not because of `relationIsRequired`), a `belongsTo`-style association named `owner` (from `relationName`) with the matching reverse association on the parent, and an FK index. `onDeleteAction` is **not** handed to the database: no `ON DELETE` referential action is emitted, because rows are soft-deleted and no referential action fires on an UPDATE. The generated data-access layer enforces it instead; see [On-delete cascades](#on-delete-cascades).
+- **PostgreSQL:** a `userId UUID NOT NULL` column (NOT NULL because `basicSettings.isRequired` is `true`, not because of `relationIsRequired`), a `belongsTo`-style association named `owner` (from `relationName`) with the matching reverse association on the parent, and an FK index. By default the association adds no database constraint: the column is a plain value and the service keeps the relation. `onDeleteAction` is **not** handed to the database: no `ON DELETE` referential action is emitted, because rows are soft-deleted and no referential action fires on an UPDATE. The generated data-access layer enforces it instead; see [On-delete cascades](#on-delete-cascades). A real database foreign key is opt-in, see [Database foreign keys](#database-foreign-keys).
 - **MongoDB:** a `userId` field (a string holding the target id), no native FK constraint. Referential integrity is enforced at the application layer (the service rejects orphan creates, and cascade and null-set on delete run in code). The relation is resolved by reading the related document, not by a schema-level `populate` reference.
 - **Both engines:** the list and get APIs can include the related row by referencing `owner` in their `selectClause` joins.
 
@@ -42,6 +42,7 @@ Effect, by engine:
 | `relationTargetKey` | yes | Property on the target referenced by this FK; usually `id`. |
 | `onDeleteAction` | yes | `doDelete` (cascade), `setNull`, `restrict` or `doNothing`; see [On-delete cascades](#on-delete-cascades). There is no schema default: state it explicitly. |
 | `relationIsRequired` | yes | Semantic: when `true`, the relation is expected to RESOLVE to a live parent. It does **not** make the column NOT NULL (`basicSettings.isRequired` does that) and it emits no constraint of its own. |
+| `dbForeignKey` | no | Opt-in real database foreign key for a same-service SQL target. Defaults to **false**. See [Database foreign keys](#database-foreign-keys). |
 
 `RelationOnDeleteAction` has four values. `setNull` writes NULL into the FK column, so it is illegal on a NOT NULL column: that is decided by `basicSettings.isRequired` on the property, and the combination is rejected at validation with `RELATION_SETNULL_ON_REQUIRED_FK`. The lawful answers for a NOT NULL FK are `doDelete`, `restrict` and `doNothing`. State `isRequired` explicitly on every foreign-key property; while the key is missing, validation reports `IS_REQUIRED_UNSPECIFIED`.
 
@@ -142,11 +143,15 @@ A relation is a live foreign key: the joined row is fetched at read time. A [sta
 
 Static joins are declared via [`PropertyStaticJoin`](../../spec/PropertyStaticJoin.md) (populate the `staticJoin` block with `jointSource`), independent of any relation. See [Static joins](../composition/static-joins.md).
 
+## Database foreign keys
+
+`relationSettings.dbForeignKey: true` asks for a real foreign key in the database. It takes effect only when the target is a stored object of the **same** service on a SQL store. The key is added at boot after every table exists, named `<table>_<column>_fk`, `NOT VALID` (existing rows are not checked, so an orphan never fails the boot) and `ON DELETE NO ACTION` (`onDeleteAction` stays the service's cascade). A write naming a parent row that does not exist is then refused (409 CONFLICT). Because the cascade runs after the parent row is removed, a target that hard-deletes (`basicSettings.useSoftDelete` false) cannot be deleted while rows still reference it; validation warns (`RELATION_DB_FOREIGN_KEY_BLOCKS_HARD_DELETE`) unless the target soft-deletes or `onDeleteAction` is `restrict`. Switching the flag off drops the key the service added. The flag has no effect, with an `INERT_OPTION` warning, for a target in another service or a remote object, a virtual target or owner, and a MongoDB service.
+
 ## What a compiler emits
 
 For every property with a populated `relationSettings`:
 
-- **PostgreSQL:** an FK column, a `belongsTo`-style association named `relationName`, an auto-discoverable reverse association on the target model, and an FK index (PostgreSQL needs it for the constraint to be efficient).
+- **PostgreSQL:** an FK column, a `belongsTo`-style association named `relationName`, a reverse association on the target model, and an FK index; the associations add no database constraint. The foreign key itself is added only for `dbForeignKey: true` (see above).
 - **MongoDB:** the reference field plus app-level integrity (orphan rejection on create, cascade and null-set on delete). The reverse direction is resolved by query against the reference field. No native FK constraint.
 - **Both engines:** the relation feeds every relation consumer below.
 

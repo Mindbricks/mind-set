@@ -17,6 +17,7 @@ Blueprint paths:
 ## Contains
 
 - `superAdminData`: [DataMapItem](./DataMapItem.md), a list
+- `loginThrottle`: [LoginThrottleSettings](./LoginThrottleSettings.md)
 
 ## References
 

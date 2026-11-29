@@ -416,9 +416,16 @@ source is spliced *verbatim* into a file that compiles in strict mode. So a hand
 idioms that are perfectly good JavaScript are rejected by that compiler, and because the
 MScript validator does not type-check against the host language, they pass validation and
 only fail later, when the service is built. A conforming compiler repairs the common cases
-automatically with type-only annotations that are erased at runtime (unannotated callback
-parameters, an object literal indexed by a variable key, a bare `[]` that would infer as
-`never[]`, an array literal later mutated with an element of another kind).
+automatically with type-only annotations that are erased at runtime (unannotated parameters
+of callbacks, methods, class constructors and setters, an object literal indexed by a variable
+key, a bare `[]` that would infer as `never[]`, an array literal later mutated with an element
+of another kind). One repair is a value-identical rewrite instead: a `??` or `||` whose left
+side is literally `null` or `undefined` (`null ?? 'tenant'`, which a strict TypeScript compiler
+rejects as always nullish) is replaced by its right side, the value it always had, and a chain
+with a nullish link, `a ?? null ?? 'tenant'`, becomes `a ?? 'tenant'`, which answers the same
+for every `a`. A type assertion such as `(null as any) ?? 'x'` does not avoid that error, and
+the rarer forms (`(f(), null) ?? 'x'`, a conditional whose branches are both `null`) are not
+rewritten: drop the nullish part yourself.
 
 **These still fail the build.** Each has a one-line fix:
 
@@ -574,6 +581,8 @@ sequenceDiagram
 
 ## See also
 
+- [Runtime context card](../business-apis/runtime-context.md): what `this` holds per
+  API type and workflow step, under which name, checked against the generated code.
 - [MScript overview](overview.md): what MScript is and why, plus the per-language
   context-binding table.
 - [Query reference](query-reference.md): the `$`-operator filter sub-language.

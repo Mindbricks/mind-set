@@ -68,7 +68,7 @@ How to combine several properties and actions to get a behaviour: [list options]
 
 ## Best practices
 
-[Service boundaries](./best-practices/service-boundaries.md), [API design](./best-practices/api-design.md), [Permissions strategy](./best-practices/permissions-strategy.md), [Data modeling tips](./best-practices/data-modeling-tips.md), [Action composition](./best-practices/action-composition.md), [Kafka topic naming](./best-practices/kafka-topic-naming.md), [Rules the validator enforces](./best-practices/validator-rules.md), [Public SEO for a frontend](./best-practices/frontend-seo.md) and [Anti-patterns](./best-practices/anti-patterns.md).
+[Service boundaries](./best-practices/service-boundaries.md), [API design](./best-practices/api-design.md), [Permissions strategy](./best-practices/permissions-strategy.md), [Data modeling tips](./best-practices/data-modeling-tips.md), [Action composition](./best-practices/action-composition.md), [Kafka topic naming](./best-practices/kafka-topic-naming.md), [Rules the validator enforces](./best-practices/validator-rules.md), [Validator codes](./best-practices/validator-codes/index.md), [Public SEO for a frontend](./best-practices/frontend-seo.md) and [Anti-patterns](./best-practices/anti-patterns.md).
 
 ## About the generated service
 

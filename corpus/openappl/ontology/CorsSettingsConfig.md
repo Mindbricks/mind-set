@@ -4,7 +4,7 @@
 
 **Specification:** [CorsSettingsConfig in Part 2](../spec/CorsSettingsConfig.md)
 
-Defines the configuration for CORS settings. This object is used when useCorsControl is set to true. Note that if your service is in a different subdomain, the generated service automatically uses wildcard url control and allows other subdomains in the same main domain. Localhost Vite ports are also allowed automatically.
+The origin allow-list used when useCorsControl is true. It replaces the default own-origin set, so list your frontend origin here too; localhost is not added under control. Subdomain trust (allowAllSubdomains) only ever reaches subdomains of a listed host, never its siblings or the parent domain.
 
 ## Contained in
 

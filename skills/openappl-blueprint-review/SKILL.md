@@ -6,8 +6,10 @@ description: Review an existing OpenAPPL blueprint against a checklist (ownershi
 # OpenAPPL blueprint review
 
 You audit a blueprint that already exists. The output is a findings report. You do not
-edit the blueprint unless the user asks for the fixes afterwards; then the
-`openappl-blueprint-authoring` skill applies them.
+edit the blueprint unless the user (or the orchestrator of a lane delivery) asks for the
+fixes afterwards; then apply them yourself, in this session and with the rules of the
+`openappl-blueprint-authoring` skill, while the review is fresh. Handing them to an author
+that has gone idle costs that author a full re-read of its context.
 
 The corpus is at `{{CORPUS}}`. The checklist is `{{CORPUS}}/guides/review.md`: read it
 fully before you start.
@@ -44,7 +46,13 @@ fully before you start.
 6. **Whole-project pass.** Items 11 and 12 of `review.md`: consumed topics have producers,
    every DataView has a consuming API, the modules the design turns on are present, and the
    warnings are all read (`{{CORPUS}}/guides/delivery.md`).
-7. **Write the report.**
+7. **Brief pass** (a blueprint written by lanes from an orchestrator's brief). Every
+   project fact the brief states (a role, a tenancy rule, a binding, a topic, an option
+   value) cites the corpus page and section it comes from, and agrees with it. A fact
+   without a citation is checked against the corpus. A fact the corpus contradicts is a
+   finding (severity `error` when a lane followed it) that quotes the brief line and the
+   corpus line; `{{CORPUS}}/guides/delivery.md` section 2, "The orchestrator's brief".
+8. **Write the report.**
 
 ## The report
 
@@ -60,7 +68,7 @@ conversation when the user asks for that). One entry per finding:
 | Fix | the concrete change |
 
 Order by severity. End with a short summary: counts per severity, which passes ran
-(structural, semantic, coverage, reading), and what was not reviewed.
+(structural, semantic, coverage, brief, reading), and what was not reviewed.
 
 ## Rules
 

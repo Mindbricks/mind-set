@@ -471,7 +471,10 @@ sequenceDiagram
   project. The generic `this.session.tenantId` is never stamped: it
   reads `undefined` on every request, and the validator reports it as
   `SESSION_FIELD_UNKNOWN` naming the field you meant. `this._tenantId` is
-  an internal alias of the generated service, not a session field.
+  an internal alias of the generated service, not a session field. To read
+  the tenant a call runs in (a user's, a machine call's signed claim, or a
+  tenant header), write `this.callerTenantId`: on a machine call the
+  session carries no tenant at all.
 - **Spelling a `sessionSettings.sessionParam`.** The value is a SESSION field
   name and the generated data clause reads it verbatim, so a name the session
   does not carry writes `null` into the column on every request -- a 422

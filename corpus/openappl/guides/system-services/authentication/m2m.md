@@ -341,6 +341,13 @@ the token is verified and before the login check:
 | no claim, no header, no session tenant | refused `403 M2M_TENANT_REQUIRED` when the api's service reads the session tenant (its object is tenant-level and the api is not SaaS-level: the apis the API document declares the tenant header on). A platform-level object (`objectDataIsInTenantLevel: false`) and a SaaS-level api keep the root floor. The framework's own payment machine twins (`<api>ForMachine`, called session-less from the webhook and 3-D Secure paths) are armed too: their generated callers sign the persisted ticket, order or mapping tenant as the claim, so a twin call that names no tenant is refused instead of reading or writing the root tenant. A machine-only api you declare yourself (`requiredCallerKind`) is not exempt: it is armed like any other api, so its caller signs or names the tenant. |
 | a cross-project forwarded identity (`x-project-m2m-token`, the sibling's user claim) | that identity's tenant (carried under the generic `tenantId`), exactly as a session tenant; a claim naming another tenant is refused `403 M2M_TENANT_MISMATCH`. |
 
+**Reading the tenant in your own code.** The claim is never copied into the session: on a
+machine call `this.session.<tenantName>Id` is empty. MScript reads the tenant of the call as
+`this.callerTenantId` (a library function reads `api.callerTenantId` on the manager it was
+handed), which holds the claimed tenant on a machine call, the session tenant on a user call
+and the resolved tenant header otherwise: the same tenant the table above scopes the call to.
+See [the runtime context card](../../business-apis/runtime-context.md), section "The effective tenant".
+
 The hub's agent tools on the machine arm (`toolSettings.m2mTools`) sign the run's tenant the
 same way: the caller session's tenant for a user-started run, the event tenant for a
 kafka-started run. A run that has no tenant in a multi-tenant project signs no claim, so an
