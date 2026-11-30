@@ -27,6 +27,69 @@ bill.
 > S3-compatible server), that is a [RemoteBucket](remote-buckets.md) with the
 > `s3Compatible` provider, not a NativeBucket.
 
+## Design brief
+
+Read this first. It tells you what to decide before you open the rest of the page.
+
+**What the pattern is.** A file bucket backed by an object store that the hosting platform provisions for you. You declare the bucket and name no provider and supply no credentials. It uses the same S3 adapter, upload flow, presign, encryption, CORS and metadata model as a remote bucket.
+
+**Where it lives.** `services[].nativeBuckets[]`, one entry per bucket. Each entry has:
+
+| Block | Holds |
+| --- | --- |
+| `bucketBasics` | `name`, `description`, `maxFileSizeMb`, `allowedMimeTypes`, `virusScan`, `allowPresignedUpload`, `serveActiveInline`, `imageVariants` |
+| `bucketStorage` | `nativeBucketName`, `keyPrefix`, `presignTTLSeconds`, `serverSideEncryption`, `objectCacheControl`. There is no `providerName` |
+| `bucketAuthorization` | The remote bucket's fields (`readAccess`, `writeAccess`, `deleteAccess`, the role lists, `enableKeyAccess`), shared verbatim |
+| `ownerDataObject` | `hasOwnerDataObject` and `configuration` (`dataObjectName`, `relationProperty`), to pair each file with an owning row |
+
+`bucketBasics`, `bucketAuthorization` and `ownerDataObject` behave exactly as on a remote bucket: scanning, MIME sniffing, read and write authorization, access keys and owner pairing. The one exception is `bucketBasics.imageVariants` (below).
+
+**Choose the flavour first**
+
+| Need | Use |
+| --- | --- |
+| Large files, no cloud account, on-prem, air-gapped or data-sovereignty | NativeBucket |
+| A specific cloud (CDN reach, regional placement, an existing bucket) or your own S3-compatible server | RemoteBucket (an own MinIO or similar is a RemoteBucket with the `s3Compatible` provider, never a NativeBucket) |
+| Small files that must be transactional with the row | DbBucket |
+
+**What a native bucket adds (never declared by you)**
+
+- A metadata data object named `{bucketName}RemoteFile`, created at build time. It holds `fileName`, `mimeType`, `fileSize`, `storageKey`, `accessKey`, `owner`, the scan columns when `virusScan` is on, and the owner FK when `ownerDataObject` is set. It is absent from the authored data objects but is a legal `childObject` and fetch target.
+- Routes under `/nativebucket/{bucketName}/`: `upload-url` (presigned PUT), `upload` (through-server), `download/:key` and `object/:key` (delete).
+- In-process helpers `readBucketObject`, `writeBucketObject` and `deleteBucketObject`, shared with remote buckets. Pass `{ kind: 'native' }` when a remote and a native bucket on one service share a name.
+- A `/health` entry `nativeBucketStore` that reports `degraded` when the store key pair is blank.
+
+**Decisions that change the shape**
+
+- **Upload path.** A scanned bucket exposes `/upload-url` only when `bucketBasics.allowPresignedUpload` is true. Without it, send multipart bytes through `/upload`. Scanning plus the opt-in reports `VIRUS_SCAN_BYPASSED_BY_PRESIGNED_INTAKE`, because direct PUTs are not scanned.
+- **Inline serving.** `serveActiveInline` needs an exact declared active MIME type and a signed HTTPS URL on your own project domain (`SERVICE_URL` and `FRONTEND_URL` both configured). Otherwise downloads stay attachments.
+- **Encryption.** `serverSideEncryption` defaults to false on purpose. Turn it on only when the managed store was provisioned with an SSE-S3 key, or every upload answers 500.
+- **Physical bucket name.** Leave `nativeBucketName` null to use the project's managed default. If set, it must start with `<codename>-` (`NATIVE_BUCKET_NAME_FOREIGN`) and be a valid S3 name (`NATIVE_BUCKET_NAME_INVALID`).
+- **Image variants.** `imageVariants` is accepted with the warning `IMAGE_VARIANTS_NOT_IMPLEMENTED` and creates nothing. Use a remote bucket if you need thumbnails.
+- **Browser reach.** Presigned URLs are signed against `NATIVEBUCKET_PUBLIC_PRESIGN_BASE`. Where it is unset, presigning is refused (`NativeBucketPublicPresignBaseMissing`); the through-server `/upload` route and server-side reads, writes and deletes keep working.
+- **Cache-Control.** `objectCacheControl` null means `public, max-age=31536000, immutable`.
+
+**Never hand-build**
+
+- The managed store, its `NATIVEBUCKET_*` environment or any credentials.
+- The `{bucketName}RemoteFile` twin object and the bucket routes.
+- Presigning, SSE headers, CORS and the server-derived storage key (16 random bytes; `fileKey` is only a name hint).
+- Image variants, which a native bucket does not create.
+
+**Read on when**
+
+| When you... | Read |
+| --- | --- |
+| set upload, scan and inline options | [Intake and inline opt-ins](#intake-and-inline-opt-ins) |
+| compare the three flavours | [Native vs remote vs DB buckets](#native-vs-remote-vs-db-buckets) |
+| write the declaration | [Declaring a native bucket](#declaring-a-native-bucket) |
+| check the generated routes and metadata object | [What the generated service provides](#what-the-generated-service-provides-per-native-bucket) |
+| fix browser-unreachable presigned URLs | [Browser-reachable presigned URLs](#browser-reachable-presigned-urls-nativebucket_public_presign_base) |
+| read, write or delete files from a cron or internal API | [Reading, writing and deleting objects](#reading-writing-and-deleting-objects-from-service-code) |
+| operate the store or debug a 503 | [How the managed store is wired](#how-the-managed-store-is-wired) |
+| build the client upload flow | [Upload sequence](#upload-sequence) |
+| decide whether a native bucket fits | [When to reach for a native bucket](#when-to-reach-for-a-native-bucket) |
+
 ## Intake and inline opt-ins
 
 `bucketBasics.allowPresignedUpload` is Boolean, default false. A scanned RemoteBucket or NativeBucket exposes `/upload-url` only with this explicit opt-in; otherwise send multipart bytes through `/upload`. Effective scanning includes public-read auto-promotion. Scanning plus opt-in reports `VIRUS_SCAN_BYPASSED_BY_PRESIGNED_INTAKE`, because direct provider PUTs are not scanned. Unscanned buckets keep `/upload-url`. A public-delivery bucket still refuses presigned uploads; on a scanned public bucket without the opt-in the route is absent rather than returning 405.

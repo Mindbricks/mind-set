@@ -16,6 +16,65 @@ Two narrower views link back here rather than duplicating:
 - [Data modeling - Multi-tenancy](../data-modeling/multi-tenancy.md) - the
   data-scoping slice (the per-object override and the injected tenant id).
 
+## Design brief
+
+Read this first: what to declare, and what the pattern already builds.
+
+### What attaches where
+
+| Where | What it carries |
+|---|---|
+| `authentication.loginDefinition.tenantSettings` | The one global switch: `useMultiTenantFeature: true` and `configuration.tenantName` (a valid code name such as `workspace`). Off by default. Also, under `configuration`: `uniqueTenantName`, `tenantRegisterIsPublic`, `compositeIndexSettings`, `tenantNameHeaderName` |
+| `authentication.tenantProperties` | Your custom tenant fields, as ordinary data properties (for example a `subscriptionLevel` enum) |
+| `objectSettings.authorization.objectDataIsInTenantLevel` | The per-object override. `true` (the default once tenancy is on): rows belong to one tenant. `false`: SaaS-level, shared by all tenants (catalogs, plans, configuration) |
+| a business API's `apiInSaasLevel` | Decides whether the tenant term applies to that API |
+| `tenantBasedPermissionsIsActive` in `PermissionTypes` | Tenant-specific permission profiles (feature flags, tiers) |
+
+### Decisions that change the design
+
+- **Enable once, globally.** Then every part respects it: auth, sessions, tokens, data objects, APIs, the BFF and DataViews, Elasticsearch, events. You only choose, per object, tenant-level or SaaS-level. Do not model tenancy by hand.
+- **Tenant-level or SaaS-level, per object.** Domain data stays tenant-level. Use SaaS-level for what must be the same for every tenant. SaaS-level objects are not filtered by tenant and are governed by SaaS-level permissions.
+- **Tenancy is not membership.** A tenant owns the row; membership grants specific users one record. A row can be both.
+- **Tenant identity.** Route and authorize with the `codename` (unique, minted from the name with a counter suffix), display the `name`. Set `uniqueTenantName: true` when the name is a real identity; for a pair of columns use `compositeIndexSettings`.
+- **Roles.** Two tiers are built in: SaaS-level `superAdmin`, `saasAdmin`, `saasUser` (operate at `root`) and tenant-level `tenantOwner`, `tenantAdmin`, `tenantUser`. `admin` and `user` are refused in a multi-tenant project: use the built-in roles, or name your own (for example `storeAdmin`). Only `superAdmin` / `saasAdmin` can grant a SaaS-level role.
+- **Platform operator** is `superAdmin` + `saasAdmin` only. The platform-scoped consoles and routes admit only them.
+- **Who the caller is.** A login is inside one tenant. The same person can hold different roles in different tenants, and each login's token is scoped to its tenant. Registration through a tenant context creates the user inside it.
+
+### Per request
+
+- The tenant codename is resolved in this order: header `mbx-<tenantName>-codename` (or the one `tenantNameHeaderName` names), body `_<tenantName>`, query `?_<tenantName>=`, then the fallback `root`. The backend never reads it from the URL path.
+- The session carries `session.tenantCodename` (generic) and `session.<tenantName>Id` (named by your tenant). There is no `session.tenantId`.
+- In MScript read the effective tenant as `this.callerTenantId`.
+- A column bound to the session tenant uses `sessionSettings.sessionParam: "<tenantName>Id"`, never `"tenantId"`.
+
+### The pattern adds: never hand-build
+
+- A tenant data object named by `tenantName` (`id`, `name`, `codename`, `fullname`, `avatar`, `ownerId`, plus `tenantProperties`).
+- On every tenant-level object: the injected `<tenantName>Id` column (a column on PostgreSQL, a field on MongoDB), filled on create, immutable afterwards, and added to every query.
+- Tenant terms in API where clauses, create and update actions, validation, membership and object authorization checks.
+- The same rule on the routes the service mounts beside your APIs: `/geo` reads, DbBucket and RemoteBucket / NativeBucket file routes, graph queries.
+- The tenant column in DataView projections. The term is applied when the view is read, not stored per tenant.
+- Tenant-scoped login and registration, and access tokens scoped to their tenant (the cookie name is the same for every tenant). Do not write tenant filters or tenant checks yourself.
+
+### Interlocks
+
+- Moderation: the review table is tenant-level exactly when the object is. Empty `reviewerRoles` means the platform operator; name a tenant role for a per-tenant queue.
+- Membership: a separate dimension from tenancy; a row can be both tenant-scoped and membership-shared.
+- Frontends: must send the tenant on every tenant-level call, including the realtime handshake (`tenantCodename` in the socket `auth`).
+- Custom code reading a DataView must use the scoped form, or it reads every tenant.
+
+### Read on when
+
+| When you... | Read |
+|---|---|
+| turn tenancy on or name the tenant | [Enabling multi-tenant mode](#enabling-multi-tenant-mode), [The tenant concept](#the-tenant-concept) |
+| choose tenant-level or SaaS-level per object | [Tenant-level vs SaaS-level objects](#tenant-level-vs-saas-level-objects-the-override) |
+| design roles, grants and permissions | [Multi-tenant access control](#multi-tenant-access-control), [Moderated objects](#moderated-objects-in-a-multi-tenant-project) |
+| write APIs, MScript or session-bound columns | [Business APIs in multi-tenant mode](#business-apis-in-multi-tenant-mode) |
+| read DataViews from code | [BFF and DataViews](#bff-and-dataviews-in-multi-tenant-mode) |
+| build the client (tenant selection, sockets, tokens) | [How the tenant context is resolved](#how-the-tenant-context-is-resolved-per-request), [Frontend responsibilities](#frontend-responsibilities), [Tokens and cookies](#tokens-and-cookies), [Tenant-scoped authentication](#tenant-scoped-authentication) |
+| design platform-owner features | [SaaS-level operations](#saas-level-operations), [The root tenant](#the-root-tenant) |
+
 ## The mental model: global by default, overridable per object
 
 Multi-tenancy in OpenAPPL is **global**. You enable it **once**, at the

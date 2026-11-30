@@ -31,6 +31,7 @@ Pattern rules:
 | `RECOMMENDATION_ACTOR_HISTORY_INDEX_MISSING` | warning | Recommendation list "…": source "…" has no discoverable full-domain actor/time index (…) on "…". |
 | `RECOMMENDATION_ACTOR_SOURCE_REQUIRED` | error | Recommendation list "…": kind … needs an interaction source for … that maps actorProperty and timeProperty. |
 | `RECOMMENDATION_ANCHOR_PARAM_REQUIRED` | error | Recommendation list "…": kind next is anchored to an item. |
+| `RECOMMENDATION_AVAILABLE` | warning | Existing interaction sources on "…" support …. |
 | `RECOMMENDATION_CART_SOURCE_NO_CHECKOUT_TIME` | error | Recommendation list "…": … reads the shopping-cart source "…", whose time is ….…, but …, so the recommendation layer of this … service cannot be generated. |
 | `RECOMMENDATION_ENGINE_DB_NOT_IMPLEMENTED` | warning | recommendationSettings on "…": the engine: sql refresh is generated for … services; this service uses …, so no refresh runs and every list is served empty (its fallbacks included) until a later slice adds the … engine. |
 | `RECOMMENDATION_EVIDENCE_SIGNAL_MISMATCH` | error | Recommendation list "…": source "…" records "…" and cannot feed … - views are alternatives, purchases are complements, and the two never melt into one score (ADR section 3). |
@@ -44,6 +45,7 @@ Pattern rules:
 | `RECOMMENDATION_NO_READ_GATE` | warning | Recommendation list "…": "…" has no get api on this service, so there is no read gate to inherit and the list refuses every caller without an absolute role. |
 | `RECOMMENDATION_NO_SOURCE` | warning | Recommendation list "…": nothing records interactions with "…" yet, so … has no data and the list is served empty (its fallbacks still apply). |
 | `RECOMMENDATION_ON_AUTHZ_SURFACE` | error | Recommendation list "…": filters.… consults a decision provider. |
+| `RECOMMENDATION_ONE_MAPPING_AWAY` | warning | Some recommendation options for "…" need one more mapping. |
 | `RECOMMENDATION_REFRESH_CRON_CONFLICT` | warning | Recommendation list "…": its … rows are shared with list "…" (relation key …), and one shared key is refreshed on one schedule: the first list's refreshCron "…". |
 | `RECOMMENDATION_SOURCE_MISSING_ROLE` | error | Interaction source "…" on "…": "…" is tenant-level but … (and every object its paths reach) carries no tenant, so its interactions would be pooled across tenants. |
 | `RECOMMENDATION_SOURCE_PATH_UNRESOLVED` | error | Interaction source "…" on "…": eventObject … is not a data object of this service. |

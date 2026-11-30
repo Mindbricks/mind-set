@@ -11,6 +11,8 @@ mindset install
 The global install puts the `mindset` command on the `PATH` (`mind-set` still works as an alias); the skills run `mindset validate`
 after every change. Without a global install, use `npx @mindbricks/mind-set@latest <command>`
 wherever this README says `mindset <command>`; the skills fall back to the same form.
+Each skill is short: it reads the rules card `corpus/guides/core-rules.md` and one procedure card
+first, cites rules by id, and opens a detail page only when a step needs it.
 
 ## The design flow is a strong recommendation
 

@@ -30,6 +30,68 @@ to the compiler in use; see
 marketplace-flavored projects (who is the seller of record?) is its own page:
 [Intermediation vs reseller billing](intermediation-vs-reseller-billing.md).
 
+## Design brief
+
+Read this first. It tells you what the chain adds and which declarations start each leg, so you never write the glue yourself.
+
+### The chain at a glance
+
+Three opt-ins on the data object chain into one flow. You declare triggers; the compiler wires every arrow.
+
+| Leg | Declared on | What it does | Produces |
+|-----|-------------|--------------|----------|
+| Checkout | the object's checkout block | Captures the money | the order, `payment.captured` |
+| Invoicing | the object's `invoicing` block (`invoicing.configuration`) | Cuts, numbers and finalizes the commercial receivable | `sys_<X>Invoice`, `sys_<X>InvoiceLine`, `sys_<X>CreditNote`, `invoice.finalized` |
+| Fiscalization | the object's `fiscalization` block (`objectIsFiscalized: true`) | Adapts the invoice to the government fiscal network: route, prepare (serial + UBL), submit, track | `sys_<X>FiscalDocument`, `sys_fiscalEvent`, `sys_fiscalSerialSequence` |
+
+The fiscal provider is declared once per project in `projectSettings.fiscalProvidersSettings.fiscalProviders[]` and named from the object by `fiscalization.configuration.fiscalProviderName`. That name may be null only when exactly one entry exists. Seller identity (tax id, legal name, address) and integrator credentials are provider-entry keys supplied as deployment secrets, never blueprint values.
+
+### Decisions that shape the design
+
+| Decision | Choices and consequence |
+|----------|-------------------------|
+| Who starts invoicing | `invoicing.configuration.issuePolicy`: `manual` (default), `onPaymentCaptured`, `onSourceCreate` (B2B invoice first, collect later), `onSubscriptionInvoicePaid`. Optional `issueCondition` reads `source` / `payment`, never `this.<column>` (`CONDITION_THIS_NOT_IN_CONTEXT`). |
+| Who starts fiscalization | `fiscalization.configuration.submitPolicy`: `onInvoiceFinalized` (default; needs the invoicing block on the same object) or `manual`. Optional `submitCondition` reads `invoice` / `source`, never `this.<column>`. |
+| Where the chain lives | Same object; same service with a separate invoice object (`invoicing.configuration.sourceObjectName`); or a separate billing service, where there is NO automatic bridge: consume lifecycle events with an `EventSubscription`. |
+| Invoice lines | With real lines, bind `invoiceLineRelation` (`lineItemObject`, `invoiceForeignKey`, `lineItemLocalKey`, quantity, unit price, description). The ledger lines are an immutable snapshot of the editable source lines. A relation-less object uses `amountProperty` plus one of `vatRateStaticValue` / `vatRateProperty`. |
+| Jurisdiction | `fiscalization.configuration.jurisdiction` selects a compiled policy. `"TR"` routes by buyer lookup (e-Fatura taxpayer, otherwise e-Arsiv), owns serial format and cancellation windows. Other ISO codes validate with a roadmap warning. |
+| Buyer | `buyerParty`: a missing `taxIdProperty` means a consumer sale; `nameProperty` is required under TR. |
+| Internet sale | Binding `internetSale` makes EVERY row of the object an internet sale; a shipping sale needs a carrier source (`carrierMode`). Split an object that sells both in store and online. |
+| Serial numbering | Platform-assigned by default (`serialPrefix` for e-Arsiv, a different `eInvoiceSerialPrefix` for e-Fatura). Uyumsoft may use `serialAssignment: "vendor"`. Never mix both in one series. |
+| Merchant of record | Fiscalizing a checkout whose provider is already the merchant of record draws a design-time warning (double taxation). |
+
+### Rules to design by
+
+- **Money is MAJOR units as a decimal** on every bound money property (`250.00`). Adapters own wire conversion. There is no scale knob; a minor-unit-looking property name draws `MONEY_BINDING_MINOR_UNIT_NAME`. The ledger pattern is the one contrast: it stores scaled integers inside its own tables.
+- **Finalize seals the invoice.** A finalized invoice is never edited: correct it with a credit note or void it. A `partially_paid` or `paid` invoice cannot be voided.
+- **Credit notes** need a provider with `capabilities.supportsCreditNotes`. `issueCreditNote` takes an `idempotencyKey`; derive it from the fact (`refund-<providerRefundId>`). A customer's return is a credit-note ledger row, not a fiscal document; the platform does not fiscalize customer returns.
+- **Fiscal returns by the fiscalizing party** need `originalRefProperty` when, under TR, a `documentTypeMap` can yield `creditNote` (`FISCAL_CREDIT_NOTE_ORIGINAL_UNBOUND`).
+- **Seller identity** must resolve at the object (`sellerParty` override) or the provider entry (`FISCAL_SELLER_PARTY_UNBOUND`).
+- **Resubmit** keeps the row's serial. A burned serial (provider says the number was already used) is cleared so the next number is minted. A later-day e-Arsiv resubmit is re-dated with a fresh serial; past the 7-day window any resubmit answers 422 `FISCAL_RESUBMIT_WINDOW_EXPIRED`.
+- **Seeding the counter:** if the integrator account is persistent, set `serialSequenceStart` on the provider entry. Never edit the counter row.
+
+### Never hand-build
+
+- The invoice, invoice line, credit note, fiscal document, fiscal event and serial-sequence tables.
+- Invoice numbering, finalize, the line snapshot, or the invoice state machine.
+- The glue from `payment.captured` to an invoice, or from `invoice.finalized` to a fiscal submit.
+- The buyer lookup and route choice, serial allocation, UBL building, or the burned-serial handling.
+- The credit-note REST route (`POST /v1/<x>creditnotes`, operator-gated).
+
+For `manual` policies the imperative escape hatch is the in-service `InvoiceAction` and `FiscalizeAction` action types, which drive the same generated managers.
+
+### Read on when
+
+| When you... | Read |
+|-------------|------|
+| Need the two state machines, credit notes and refunds | [The document lifecycle](#the-document-lifecycle-end-to-end) |
+| Pick triggers and conditions | [Declarative triggers](#declarative-triggers-who-starts-each-leg) |
+| Bind multi-line or single-line invoice sources | [Multi-line invoices](#multi-line-invoices-invoicelinerelation) |
+| Name money bindings | [The platform money convention](#the-platform-money-convention) |
+| Configure the provider, jurisdiction, buyer, seller, carrier | [Jurisdiction and provider configuration](#jurisdiction-and-provider-configuration) |
+| Set serial prefixes, floors, vendor numbering; debug a rejected resubmit | [Wire serials and the burned-serial rule](#wire-serials-and-the-burned-serial-rule) |
+| Choose where the chain lives | [Chain variants](#chain-variants), [See also](#see-also) |
+
 ## The document lifecycle, end to end
 
 Two state machines run in sequence, each on its own injected ledger

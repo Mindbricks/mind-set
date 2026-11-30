@@ -10,6 +10,59 @@ There is no separate "bucket service". Each bucket lives as a chapter on the own
 
 For in-database file storage (small files, transactional consistency with the row), see the sister page [DB buckets](db-buckets.md). For the same object-store ergonomics **without** a cloud account (a store managed by the hosting platform, friendly to on-prem and data-sovereignty needs), see [Native buckets](native-buckets.md).
 
+## Design brief
+
+Read this first. It tells you what to decide before you open the rest of the page.
+
+**What carries it.** Two places. The bucket is one entry under `services[].remoteBuckets[]` on the owning service. The provider is declared once on the project, under `projectSettings.bucketProvidersSettings.bucketProviders[]` (`name`, `provider`, `configuration`). The bucket names its provider by `bucketStorage.providerName`, which is required and must match a provider `name`. `provider` is one of `s3`, `gcs`, `azure`, `r2` or `s3Compatible`. Credentials are never in the blueprint: the service reads them from `BUCKET_<NAME>_*` env variables.
+
+Sub-blocks: `bucketBasics` (`name`, `description` required), `bucketStorage`, `bucketAuthorization`, and optional `ownerDataObject` and `remoteBucketSettings`.
+
+**Decisions that change the design**
+
+| Decision | Choose | Because |
+|----------|--------|---------|
+| `RemoteBucket`, `DbBucket` or `NativeBucket` | `RemoteBucket` for media, large files (default cap 100 MB), CDN reach, provider lifecycle. `DbBucket` for small files that must be transactional with the row. `NativeBucket` for an object store managed by the hosting platform, with no cloud account | Remote writes the object and the row separately, so they are not transactional. `RemoteBucket` and `DbBucket` share the `/bucket/{name}/` prefix |
+| Upload path | Through-server `POST /bucket/{name}/upload`, or presigned `upload-url` with `bucketBasics.allowPresignedUpload: true` | Sniffing, scanning, size limits and image variants run only on the through-server path. A scanned bucket exposes `upload-url` only with the opt-in, and that opt-in bypasses the scan |
+| Who may read, write, delete | `bucketAuthorization`: `readAccess` (`public`, `private`, `authenticated`, `roles`), `writeAccess` (`authenticated`, `adminOnly`, `roles`), `deleteAccess` | `public` read turns the scan on. Every role you name must be defined |
+| How bytes are served | `bucketStorage.delivery`: `presigned` (default, a 302 to a short-lived URL) or `public` with `publicBaseUrl` | `public` is accepted only for a `public`-read bucket that narrows no read per file (no `readAuthScript`, `enableKeyAccess` or `downloadRequiresActiveOwner`), declares `allowedMimeTypes` with no active type and does not quarantine. It offers no presigned upload, and the provider must make the objects public |
+| Files hang off one record | `ownerDataObject.hasOwnerDataObject: true`, `configuration.dataObjectName` (a same-service data object) | Upload then needs the owner id (`400 OWNER_REQUIRED`). `downloadRequiresActiveOwner` is an opt-in check |
+| The file needs its own fields | `remoteBucketSettings.additionalColumns` (status, a foreign key to the record, other metadata) | Extend the generated twin here instead of hand-rolling a second data object: you cannot author a `{name}RemoteFile` object yourself (`REMOTE_BUCKET_NAME_CONFLICT`). Names of base, system and owner columns are reserved. A required column needs a default |
+| Thumbnails | `bucketBasics.imageVariants` | Created synchronously on a through-server upload, for `RemoteBucket` only |
+| Scan and mode | `virusScan` and `virusScanMode`. `projectSettings.clamAvSettings.useClamAv: true` only picks the scanner transport; without it the scan uses the default platform REST endpoint | The scan belongs to the upload route, not the row: a presigned upload and a business API that writes a twin row are not scanned |
+
+**The storage key is server-derived.** The client cannot choose or reuse a key, so you cannot overwrite an object by re-uploading. Delete, then upload, and store the returned `storageKey`.
+
+**What it adds, so you never build it**
+
+- A data object `{name}RemoteFile` with base columns `fileName`, `mimeType`, `fileSize`, `storageKey`, `accessKey`, `uploaderUserId`, `scanStatus`, `scanResult`, `scannedAt`, the owner FK, and a `variants` column when image variants are declared.
+- Routes under `/bucket/{name}/`: `upload-url`, `upload`, `download/:key`, `DELETE object/:key`, and `variants/backfill` (only with `imageVariants`).
+- In-process helpers `readBucketObject`, `writeBucketObject` and `deleteBucketObject` for library functions, crons and internal APIs.
+
+**Never hand-build**
+
+- A second data object to hold the file's metadata, or an SDK client for the provider.
+- A presign or signed-link generator, or your own storage-key scheme.
+- A resize step for thumbnails.
+- A scan step ahead of the through-server upload.
+
+**Read on when**
+
+| When you... | Read |
+|-------------|------|
+| set intake and inline-serving flags | [Intake and inline opt-ins](#intake-and-inline-opt-ins) |
+| write the bucket JSON or its fields | [Declaring a remote bucket](#declaring-a-remote-bucket), [Sub-blocks](#sub-blocks) |
+| add columns to the file row | [Extra columns on the RemoteFile twin](#extra-columns-on-the-remotefile-twin) |
+| configure the provider, region or its errors | [Project-level provider](#project-level-provider) |
+| list the routes and columns that appear | [What the generated service provides per bucket](#what-the-generated-service-provides-per-bucket) |
+| configure virus scanning | [Scan-mode precedence](#scan-mode-precedence), [The scanner transport](#the-scanner-transport) |
+| build the upload client or read downloads | [Upload sequence](#upload-sequence), [Read shape](#read-shape) |
+| tune caching, public delivery or active content | [Per-bucket Cache-Control](#per-bucket-cache-control), [Public delivery (public-content buckets)](#public-delivery-public-content-buckets), [Active content (HTML, SVG, JavaScript, XML)](#active-content-html-svg-javascript-xml) |
+| process or write objects in service code | [Reading an object's bytes in service code](#reading-an-objects-bytes-in-service-code), [Deleting and writing objects in service code](#deleting-and-writing-objects-in-service-code) |
+| add thumbnails | [Image variants (thumbnails)](#image-variants-thumbnails) |
+| plan deletes | [Lifecycle](#lifecycle) |
+| want a full example | [Worked example: Product with cover image and a gallery](#worked-example-product-with-cover-image-and-a-gallery) |
+
 ## Intake and inline opt-ins
 
 `bucketBasics.allowPresignedUpload` is Boolean, default false. A scanned RemoteBucket or NativeBucket exposes `/upload-url` only with this explicit opt-in; otherwise send multipart bytes through `/upload`. Effective scanning includes public-read auto-promotion. Scanning plus opt-in reports `VIRUS_SCAN_BYPASSED_BY_PRESIGNED_INTAKE`, because direct provider PUTs are not scanned. Unscanned buckets keep `/upload-url`. A public-delivery bucket still refuses presigned uploads; on a scanned public bucket without the opt-in the route is absent rather than returning 405.
@@ -99,7 +152,7 @@ A remote bucket has three required sub-blocks and two optional ones.
 | `deleteAccess` | `owner` (default: the account that uploaded the file, plus admin roles), `adminOnly`, or `authenticated` (any authenticated user may delete any file; keep it only as a deliberate choice). |
 | `enableKeyAccess` | When true, a 12-character random `accessKey` issued at upload time grants read access regardless of `readAccess`. Useful for shareable links. |
 | `readAbsoluteRoles` / `writeAbsoluteRoles` | Roles that bypass all checks. |
-| `readCheckRoles` / `writeCheckRoles` | Roles required for read / write when `readAccess` / `writeAccess` is `roles`. Every name in the four role lists must be a defined role (a system role, a `roleItems` name or value, or a `customRoleLookups` name): an undefined one is the warning `UNDEFINED_BUCKET_GATE_ROLE`, and a check list in force (`roles` mode) whose every name is undefined, with no defined role in the matching absolute list, is that code as an error, because the bucket then admits no defined-role session. A business membership accessLevel (for example `businessAdmin`) is not a session role. |
+| `readCheckRoles` / `writeCheckRoles` | Roles required for read / write when `readAccess` / `writeAccess` is `roles`. Every name in the four role lists must be a defined role (a system role, a `roleItems` name or value, or a `customRoleLookups` name): an undefined one is the warning `UNDEFINED_BUCKET_GATE_ROLE`, and a check list in force (`roles` mode) whose every name is undefined is that code as an error, whatever the absolute list names, because the check list then admits no defined-role session. A business membership accessLevel (for example `businessAdmin`) is not a session role. |
 | `readAuthScript` / `writeAuthScript` | MScript expressions evaluated against the request context. Must return `true` to permit. On a download `readAuthScript` runs after the `{name}RemoteFile` twin lookup and sees that row as `data`; a key with no twin row is answered `404 NOT_FOUND` without running the script, and a denial answers the same, so a script never turns into an existence oracle (a presign-uploaded object with no twin is therefore not readable through a scripted bucket, absolute roles excepted). |
 
 **Admin roles.** The "admins" of `private` reads, of `adminOnly` uploads and deletes, of the owner-delete allowance and of the image-variant backfill are the project's platform operator roles: `superAdmin` and `saasAdmin` on a multi-tenant project (`admin` is not a role there, and a tenant administrator such as `tenantAdmin` is not admitted), `superAdmin`, `admin` and `saasAdmin` on a single-tenant project. `readAbsoluteRoles` / `writeAbsoluteRoles` widen a bucket for other roles deliberately.

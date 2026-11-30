@@ -15,8 +15,8 @@ openappl/      the OpenAPPL specification
     cookbook/  task recipes
     providers/ what every compiler must do for a provider family
   compiler/    Part 3: what a compiler derives from a blueprint (routes, events, derived surface)
-guides/        contract.md, review.md, validate.md, project-settings.md, delivery.md,
-               changing-a-blueprint.md
+guides/        core-rules.md (the rules card, read first), contract.md, review.md, validate.md,
+               project-settings.md, delivery.md, changing-a-blueprint.md
 openappl.json  the OpenAPPL schema this corpus was built for
 examples/      example blueprints that validate against openappl.json
 ```

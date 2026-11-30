@@ -10,6 +10,51 @@ There is no separate "database bucket service". Each bucket lives as a chapter o
 
 For large files, video, regional placement, or provider-side lifecycle policies, use a [remote bucket](remote-buckets.md) instead.
 
+## Design brief
+
+Read this first. It tells you what to decide before you open the rest of the page.
+
+**What carries it.** One entry under `services[].dbBuckets[]` on the owning service. Sub-blocks: `bucketBasics` (`name` and `description` required), `bucketAuthorization`, and optional `ownerDataObject`. There is no project-level provider and no credential: the bytes live in the service's own database. The only secret is `BUCKET_TOKEN_SECRET`, a per-service signing key the hosting platform normally provides.
+
+**Decisions that change the design**
+
+| Decision | Choose | Because |
+|----------|--------|---------|
+| `DbBucket` or `RemoteBucket` | `DbBucket` for small files (default cap 10 MB), files that must exist if and only if their row exists, no cloud account, or air-gapped hosting. `RemoteBucket` for media, large files, CDN reach or provider lifecycle rules | Bytes in the database bloat backups and slow row updates. Both kinds mount under `/bucket/{name}/`, so a client can move between them |
+| Who may read | `bucketAuthorization.readAccess`: `public`, `private` (default), `authenticated` or `roles` (with `readCheckRoles`) | `public` read switches the virus scan on automatically |
+| Who may write | `writeAccess`: `authenticated` (default), `adminOnly` or `roles`. There is no public write level | A file from an anonymous stranger (job application CV, support ticket) comes in through your own `loginRequired: false` business API. The scan still runs, because it sits on row creation, not on the upload route |
+| Who may delete | `deleteAccess`: `owner` (default), `adminOnly` or `authenticated` | `authenticated` lets anyone delete any file, so choose it on purpose |
+| Does the file belong to a record | `ownerDataObject.hasOwnerDataObject: true` with `configuration.dataObjectName` (FK defaults to `<dataObjectName>Id`) | The FK cascades on owner delete, upload then requires the owner id (`400 OWNER_REQUIRED`), and `configuration.downloadRequiresActiveOwner` is an opt-in download check |
+| Shareable links | `enableKeyAccess: true` for an `accessKey` at upload, or the runtime share route for an already-uploaded file | The share link works without a session and expires (7 days by default) |
+| Scan and its mode | `bucketBasics.virusScan` and `virusScanMode` (`block` or `quarantine`). `projectSettings.clamAvSettings.useClamAv: true` with `configuration` only picks the scanner transport; without it the scan uses the default platform REST endpoint | The mode resolves per bucket: bucket value, then `clamAvSettings.configuration.defaultMode`, then `block`. The `CLAMAV_DEFAULT_MODE` env var overrides every bucket in a process, so never wire it from the project default |
+
+**What the file metadata object is.** The compiler injects a data object named `{name}File` (private, tenant-scoped, soft delete, with `content`, `contentType`, `sizeBytes`, `virusScanStatus` and the owner FK). It is the bucket's own object. Declare an object of that name yourself only when you need a non-standard column shape, and then keep the injected column names. If a file's record changes often, keep that data on a separate metadata-only object that references the file row by FK, so updates never touch the byte column.
+
+**What it adds, so you never build it**
+
+- These routes under `/bucket/{name}/`: `upload-url`, `upload`, `download/:id`, `download/key/:accessKey`, `share-url/:key`, `shared/:key`, `object/:key`, and `DELETE /:key`.
+- The `{name}File` data object, the scan guard on every create and byte-replacing update, upload and share token signing, and the server-minted `accessKey`.
+- Events and search documents for the file row omit `content`.
+
+**Never hand-build**
+
+- A `{name}File` table or upload route for the same files.
+- A scan step in your own upload API: the row-creation guard already scans every door.
+- A signed-link or access-key generator.
+- A setter for `virusScanStatus`: the guard writes it and drops a caller's value.
+
+**Read on when**
+
+| When you... | Read |
+|-------------|------|
+| write the bucket JSON or set the field options | [Declaring a db bucket](#declaring-a-db-bucket), [Sub-blocks](#sub-blocks) |
+| need the route list, the file columns or the owner FK | [What the generated service provides per bucket](#what-the-generated-service-provides-per-bucket), [Generated `{name}File` data object](#generated-namefile-data-object), [ownerDataObject enforcement](#ownerdataobject-enforcement) |
+| build an upload client or share links | [Upload-token signing](#upload-token-signing), [Share routes: shareable access-key links](#share-routes-shareable-access-key-links), [Read URL behaviour](#read-url-behaviour) |
+| configure virus scanning or the scanner | [Where the scan runs](#where-the-scan-runs), [Scan-mode precedence](#scan-mode-precedence), [The scanner: where the bytes go](#the-scanner-where-the-bytes-go), [Scanner errors per environment](#scanner-errors-per-environment) |
+| restrict file types | [Magic-byte MIME sniffing](#magic-byte-mime-sniffing) |
+| size, delete or move files | [Lifecycle](#lifecycle), [Limits and performance](#limits-and-performance), [DbBucket vs RemoteBucket](#dbbucket-vs-remotebucket) |
+| want a full example | [Worked example: User avatar](#worked-example-user-avatar) |
+
 ## When to pick `DbBucket` over `RemoteBucket`
 
 The declaring bucket's `{name}File.content` bytes stay in the database and HTTP response. Database events, search documents, and business API route events (when `raiseApiEvent` is enabled) omit `content`, including list items and the previous row in `old`. Other metadata remains available to subscribers.
@@ -75,7 +120,7 @@ Same shape as [`RemoteBucketAuthorization`](../../spec/RemoteBucketAuthorization
 | `deleteAccess` | `owner` (default: the account that uploaded the file, plus admin roles), `adminOnly`, or `authenticated` (any authenticated user may delete any file; keep it only as a deliberate choice). |
 | `enableKeyAccess` | When true, a 12-character random `accessKey` issued at upload time grants read access regardless of `readAccess`. A separate runtime [share route](#share-routes-shareable-access-key-links) can also mint a signed, time-limited shareable link for an already-uploaded file. |
 | `readAbsoluteRoles` / `writeAbsoluteRoles` | Roles that bypass all checks. |
-| `readCheckRoles` / `writeCheckRoles` | Roles required for read / write when `readAccess` / `writeAccess` is `roles`. Every name in the four role lists must be a defined role (a system role, a `roleItems` name or value, or a `customRoleLookups` name): an undefined one is the warning `UNDEFINED_BUCKET_GATE_ROLE`, and a check list in force (`roles` mode) whose every name is undefined, with no defined role in the matching absolute list, is that code as an error, because the bucket then admits no defined-role session. A business membership accessLevel (for example `businessAdmin`) is not a session role. |
+| `readCheckRoles` / `writeCheckRoles` | Roles required for read / write when `readAccess` / `writeAccess` is `roles`. Every name in the four role lists must be a defined role (a system role, a `roleItems` name or value, or a `customRoleLookups` name): an undefined one is the warning `UNDEFINED_BUCKET_GATE_ROLE`, and a check list in force (`roles` mode) whose every name is undefined is that code as an error, whatever the absolute list names, because the check list then admits no defined-role session. A business membership accessLevel (for example `businessAdmin`) is not a session role. |
 | `readAuthScript` / `writeAuthScript` | MScript expressions evaluated against the request context. Must return `true` to permit. On a read (`/download`, `/object`, `/share-url`) `readAuthScript` runs after the file-row lookup and sees the row as `data`; a key that resolves to no row is answered as missing (`404`) without running the script, and a denial answers `404 NOT_FOUND`, the same as a missing file. |
 
 **Admin roles.** The "admins" of `private` reads, of `adminOnly` uploads and deletes, and of the owner-delete allowance are the project's platform operator roles: `superAdmin` and `saasAdmin` on a multi-tenant project (`admin` is not a role there, and a tenant administrator such as `tenantAdmin` is not admitted), `superAdmin`, `admin` and `saasAdmin` on a single-tenant project. `readAbsoluteRoles` / `writeAbsoluteRoles` widen a bucket for other roles deliberately.

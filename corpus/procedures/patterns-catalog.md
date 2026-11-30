@@ -12,10 +12,12 @@ Rules of use:
 - **Business-specific patterns** are opt-ins driven by the domain. Each has a
   one-sentence summary here. Most are fully manageable from their ontology doc
   read at build time (`openappl/spec/<Pattern>.md`); the ones flagged
-  **[architecture-first]** change the shape of a good design — read their
-  guide (or at minimum their pattern page plus a corpus search) BEFORE you
+  **[architecture-first]** change the shape of a good design — read the
+  Design brief of their guide (its first section; without a guide, at minimum their pattern page plus a corpus search) BEFORE you
   finalize data objects and APIs, because retrofitting them means redesign,
-  duplicated hand-built machinery, or both.
+  duplicated hand-built machinery, or both. Open the rest of the guide (and,
+  for a payment provider, only the page of the brand you use) when you
+  configure the provider or the pattern.
 - Names below are ontology key names; when a name looks stale against the
   live ontology, the ontology wins (`openappl.json` and `openappl/spec/`).
 
@@ -220,6 +222,8 @@ Business-specific patterns have task-shaped how-to guides next to this file:
 
 Until a topic's how-to exists, the order of authority is: its ontology doc
 -> a corpus search -> the compiler specification (`openappl/compiler/`). When a pattern
-you need is flagged [architecture-first] and has no guide yet, budget a
-reading pass BEFORE the design step and record what you learned in the
-project memory.
+you need is flagged [architecture-first], read its Design brief (the first
+section of its guide) BEFORE the design step and open the rest of the guide
+when you configure the provider or the pattern; when it has no guide yet,
+budget a reading pass BEFORE the design step and record what you learned in
+the project memory.

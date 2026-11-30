@@ -83,7 +83,6 @@ Pattern rules:
 | `DATAVIEW_READ_TIME` | warning | DataView "…" is DYNAMIC (`viewBasics.isStored` is not true), so api "…" binds it at READ TIME: the … reads "…" from the DATABASE with its own selectBy / fullWhereClause / additionalClauses exactly as authored (fresh on … |
 | `DATAVIEW_READ_TIME_UNBOUNDED` | warning | api "…" is a read-time list over the dynamic DataView "…" and declares `paginationOptions.unpaged: true`. |
 | `DATAVIEW_SELECT_PROPERTIES_INERT` | warning | BusinessApi "…" declares selectProperties (…) on a DataView-sourced … (apiOptions.dataViewName "…"), where the declaration has no effect. |
-| `DATAVIEW_UNKNOWN_NAME` | error | DataView "…" is not declared in bffService.dataViews. |
 | `DEBRIS_API` | warning | API name "…" contains the scaffolding word "…" — it looks like debris left over from development, but it ships as a real endpoint. |
 | `DELETE_OPTIONS_SOFTDELETE_IGNORED` | warning | deleteOptions.useSoftDelete: false… has no effect — the per-api soft-delete override is not implemented, and data object "…" soft-deletes (`useSoftDelete` is true, the default), so this api still ARCHIVES the row … |
 | `DELETE_OPTIONS_SOFTDELETE_UNAVAILABLE` | warning | deleteOptions.useSoftDelete: true… has no effect — the per-api soft-delete override is not implemented, and data object "…" is declared `useSoftDelete: false`, so it carries no `isActive` column to archive into and this … |

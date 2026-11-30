@@ -67,6 +67,57 @@ per-object payment manager. When the provider settles the intent synchronously
 dispatched before the API answers, so the lifecycle hooks do not wait for a
 webhook. See [`PaymentAction`](../../spec/PaymentAction.md).
 
+## Design brief
+
+Read this first: where the payment pattern attaches, what the generated service adds and which choices shape the design.
+
+### The payment pattern at a glance
+
+| Attach point | JSON path | Produces |
+|---|---|---|
+| Provider entry | `projectSettings.paymentProvidersSettings.paymentProviders[]`: a unique `name`, a `provider` brand, a `configuration` list of `{ "name", "value" }` items | The webhook route `POST /v1/payments/webhook/<providerName>`. Sensitive `configuration` values are masked in API responses. |
+| One-time payments | `objectSettings.checkout` on the order object: `objectIsAnOrderObject: true` plus `configuration` | The `sys_<X>Payment` ticket, `PATCH /v1/start<x>payment/:orderId`, the refresh route, the refund route `POST /v1/<x>refundpayment/:orderId`, the two ticket reads, the provider browser-return routes, and the lifecycle hook triggers |
+| Subscriptions | `objectSettings.subscription` on the subscription object: `objectIsSubscriptionObject: true` plus `configuration` | The `sys_<X>Subscription` record, `POST /v1/subscribe<x>/:orderId`, `PATCH` and `DELETE /v1/<x>subscription/:subscriptionId`. Needs `capabilities.supportsSubscriptions`. |
+| Marketplace | `objectSettings.marketplace` on the seller-bearing object: `objectIsMarketplaceObject: true` plus `configuration` | The connected-account, payout, earnings and settlement tables, the operator routes under `/v1/payments/connected-accounts`, and, with `sellerOnboarding` and an owner column, the seller routes `/v1/payments/seller-onboarding/:sellerId`. Needs `capabilities.supportsMarketplace`. |
+| Business API | a `PaymentAction`, `RefundAction`, `SubscriptionAction` or `PayoutAction` on an authored API | Only needed when a stage must sit inside your own workflow. |
+
+`<x>` is the lowercase model name of the order object. Every opt-in names its entry with `providerName`; an action that omits it reads it from the parent object's checkout, subscription or marketplace configuration.
+
+### Decisions that change the design
+
+- **Route or workflow.** Take the generated start route unless the start must sit inside your own workflow, or the card must be saved while paying on Stripe or Adyen. Then add a `PaymentAction` with `stage: start` or `simple`. Both write the same ticket.
+- **Who completes a payment.** Never author a `complete`, `callback` or webhook API for Stripe, iyzico or Adyen. PayPal is the one brand whose buyer-approved capture is a `PaymentAction` with `stage: complete`. Adyen gets a generated complete route.
+- **Order status is yours.** The generated layer never writes the order's status. `orderStatusProperty` and `mapPaymentResultToOrderStatus` only declare it. You write the status from an `afterPaymentCaptured`, `afterPaymentFailed` or `afterPaymentCanceled` hook, or from your own API. A design that mirrors the payment state onto its order hooks all six: started, captured, failed, canceled, refunded and amount mismatch. Bind `afterPaymentCapturedAfterCancel` to a notification or an operator task.
+- **Money mismatches are reviews, not successes.** A capture that differs from the ticket's amount becomes `amount_mismatch`. A capture of a payment the order left behind or canceled becomes `captured_after_cancel` (on an already paid order, a listed second capture). Neither runs the success lifecycle. Design the operator path: mark the order under review, notify, let a person refund or fulfil. Never mark it paid from the hook.
+- **Who may call.** The injected routes always carry the login gate and the per-row ownership gate. Add a role gate with `checkRoles` and `routeAccess`, and with `subscribeRoles`, `changeRoles` and `cancelRoles` on a subscription. The raw refund route needs a payment operator by default (`refundRouteAccess`); buyer refunds belong on an authored `RefundAction` API.
+- **Ownership needs a session-fed owner.** Give the order object `sessionSettings.isOwnerField`. Without it a buyer cannot start the order and validation warns. An order also written by a cron or internal call declares `sessionSettings.ownerProvenance: "sessionOrInternalPayload"` on the owner column.
+- **Tenancy.** The payment tables take their tenancy from the order object. In a multi-tenant project make the marketplace object tenant-level (`objectSettings.authorization.objectDataIsInTenantLevel: true`), and give the order row a tenant. A global order object cannot serve a session-less start that needs a new provider customer.
+- **Marketplace seller data.** A hosted-onboarding provider collects seller identity itself, so `sellerOnboarding` stays out, except that one role such as `emailProperty` enables seller self-service. A provider that needs the facts maps provider-neutral roles to seller-object properties in `sellerOnboarding`. Map `sellerTypeProperty` when `allowedSellerTypes` lists more than one form.
+
+### Never hand-build
+
+- The start, refresh, refund, complete (Adyen), browser-return and webhook routes, and the ticket reads.
+- `sys_<X>Payment`, `sys_<X>Subscription`, `sys_paymentEvent`, the refund, dispute, invoice, connected-account, payout, earnings and settlement tables.
+- Webhook signature verification and the capture-amount gate.
+- The connected-account provisioning and the seller-owned onboarding routes.
+- A webhook or return API per brand.
+
+### Read on when
+
+| When you... | Read |
+|---|---|
+| Wire Stripe, Adyen or iyzico cards, 3-D Secure, saved cards or the Adyen first card | [Adyen](#adyen-a-first-card-and-the-3-d-secure-round-trip), [Stripe](#stripe-no-server-complete-saving-the-card-subscription-3-d-secure), [iyzico](#iyzico-both-card-shapes-completed-by-the-service) |
+| Handle double clicks, retried starts, resuming a 3-D Secure intent | [One start per order at a time](#one-start-per-order-at-a-time), [Resuming an open intent](#resuming-an-open-intent) |
+| Configure the provider entry and its keys | [Project-level providers](#project-level-providers) |
+| Bind an order object, write hooks, set the order status | [DataObject-side bindings](#dataobject-side-bindings), [One-time payments](#one-time-payments-checkout) |
+| Reason about wrong amounts, late captures, the review states | [The capture-amount gate](#the-capture-amount-gate) |
+| Add a subscription | [Recurring](#recurring-subscription) |
+| Restrict who may start, subscribe, cancel or refund | [Role gates on the injected routes](#role-gates-on-the-injected-routes) |
+| Build a marketplace, onboard sellers, split money | [Marketplace](#marketplace-marketplace), [Seller onboarding](#seller-onboarding-provisioning-the-connected-account), [Seller-owned onboarding](#seller-owned-hosted-onboarding-the-seller-starts-and-resumes-their-own-flow) |
+| Write a `PaymentAction`, `RefundAction`, `SubscriptionAction` or `PayoutAction` | [Business-API actions](#business-api-actions) |
+| Register the provider's webhook URL, read stored events | [Webhook routing](#webhook-routing) |
+| Test in CI or without credentials | [Testing with mock mode](#testing-with-mock-mode) |
+
 ## One start per order at a time
 
 Both entry points CLAIM the order's ticket before the provider is charged, so two
@@ -580,7 +631,7 @@ Two halves enforce it:
      `PAYMENT_ROUTING_FIELD_FORBIDDEN` naming the key. Any other key must be on the
      adapter's list of accepted provider extras
      (`PAYMENT_PROVIDER_OPTION_NOT_ALLOWED` otherwise; Stripe's list is in
-     [Caller provider options](../providers/payment.md#caller-provider-options)). A
+     [Caller provider options](../providers/payment/stripe.md#caller-provider-options)). A
      blueprint that fixes `providerOptions` in a parameter's `transform` or
      `defaultValue` is checked against that list when it is validated. `providerOptions` must be a
      plain object; arrays and other non-plain values are refused with

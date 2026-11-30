@@ -4,6 +4,47 @@ title: Derived surface
 
 # 12. Derived surface
 
+## At a glance
+
+One row per pattern or setting: what it adds beyond the declared blueprint. The sections
+below are normative; this table is an index into them. `X` is the declared data object.
+
+| Pattern or setting | Adds | Section |
+|---|---|---|
+| every service | `GET /`, `/health`, `/health/ready`, the `/admin` console, logs and search resync, test transport, `mock-status`, `/openapi.json`, `/tools`; the tables `_schema_versions`, `sys_action_outbox`; log indices | [12.2](#122-implicit-routes), [12.3](#123-implicit-storage) |
+| `authentication` | the `auth` service: `user`, `userSession`, groups, tenant object, `apiKey`, `givenPermission`, `sys_verificationToken`; about sixty APIs; `/publickey`, verification and super-admin reset routes, one OAuth flow per social provider; the shared session keys | [12.1](#121-lowering), [12.2](#122-implicit-routes), [12.3](#123-implicit-storage) |
+| event notifications, verification, a send-mail / SMS / push action | the `notification` service: device tokens, notification logs, geofences; about twenty-five APIs; retention cron | [12.1](#121-lowering) |
+| `agentHub.aiAgents`, dynamic agents, an agent harness | the `agentHub` service (`sys_agent*`, `sys_harness*`), its routes; the `agentHarnessRunner` with the one generated MCP endpoint | [12.1](#121-lowering), [12.2](#122-implicit-routes) |
+| `bffService.dataViews` | the `bff` service (`bffHttpLog`, `repairIndex`, `getViewSchema`), `/admin/views/repair-all`, one index per stored view, `LIB.dataViews` | [12.1](#121-lowering), [12.3](#123-implicit-storage), [12.4](#124-library-surface) |
+| `checkout.objectIsAnOrderObject` | `sys_<X>Payment`, `sys_<X>Refund`, `sys_<X>Dispute` and their APIs; the payment routes and `POST /v1/payments/webhook/:providerName`; `sys_paymentEvent`, `sys_paymentWebhookSecret`, `sys_paymentCustomer`, `sys_paymentMethod`; `sys_lifecycle_outbox`; the `payment-events/` archive | [12.1](#121-lowering), [12.2](#122-implicit-routes), [12.3](#123-implicit-storage) |
+| `subscription.objectIsSubscriptionObject` | `sys_<X>Subscription`, `sys_<X>SubscriptionPlan`, `sys_<X>Invoice`, the subscription APIs and routes | [12.1](#121-lowering), [12.2](#122-implicit-routes) |
+| `marketplace.objectIsMarketplaceObject` | `sys_<X>ConnectedAccount`, `sys_<X>Payout`, settlement objects; marketplace and settlement routes | [12.1](#121-lowering), [12.2](#122-implicit-routes) |
+| `invoicing.objectIsAnInvoiceObject` | invoice, line, credit-note and invoice-payment objects, `sys_invoiceSequence`, `sys_invoiceEvent`; invoice admin and webhook routes | [12.1](#121-lowering), [12.2](#122-implicit-routes) |
+| `fiscalization.objectIsFiscalized` | `sys_<X>FiscalDocument`, fiscal events, serial sequences, artifacts; fiscal admin routes; `sys_fiscalWorkEpoch` on a document database | [12.1](#121-lowering), [12.3](#123-implicit-storage) |
+| `ledgerSettings.objectOwnsALedger` | entry, movement and reservation objects, balance columns on `X`; `earn`, `consume`, `reserve`, `getBalance`, ... | [12.1](#121-lowering), [12.4](#124-library-surface) |
+| `objectModeration.enabled` | `sys_<X>ModerationReview` (on-place: `moderationStatus`, `moderationAuthorId` on `X`); queue, accept and reject APIs | [12.1](#121-lowering) |
+| `defaultChoice` | the `isDefault` column with a partial unique index; `set<Obj>AsDefault`, `getDefault<Obj>` | [12.1](#121-lowering) |
+| `visitTracking` | the counter column; `confirm<Api>Visit`; `sys_<Obj>Visit`, `...VisitState`, `...VisitCounter` | [12.1](#121-lowering), [12.3](#123-implicit-storage) |
+| recommendation settings | `sys_<Item>Neighbor`, `sys_<Item>Popularity`; `GET /<items>/recommendations/<list>` | [12.1](#121-lowering), [12.2](#122-implicit-routes) |
+| a property's `decisionSource` | the columns `<p>DecisionConfidence`, `<p>DecidedBy`, `<p>DecidedAt`, `<p>DecisionOverridden` | [12.1](#121-lowering) |
+| a geo property | `GET /geo/<object>/<property>/inCircle`, `/mostClose`, `/inBBox`, `/inPolygon`; geo data-access reads | [12.2](#122-implicit-routes), [12.4](#124-library-surface) |
+| `enterpriseProjection` | `/<object>/external/:id`, `/<object>/external/search` | [12.2](#122-implicit-routes) |
+| every stored data object | the search index `<codename>_<object>`, the `elastic-index-...` topics, `sys_elastic_repair`, the data-access operations | [12.3](#123-implicit-storage), [12.4](#124-library-surface) |
+| `dbBuckets[]`, a remote or native bucket | `<bucket>File` or `<bucket>RemoteFile`; the `/bucket/<name>/...` routes; `_quarantine/` and image-variant prefixes | [12.1](#121-lowering), [12.2](#122-implicit-routes), [12.3](#123-implicit-storage) |
+| `computeJobs[]` | `sys_computeJob`, `sys_computeArtifact`, `sys_computeEvent`; submit and cancel APIs; `GET /computejobs/:id/events` | [12.1](#121-lowering), [12.2](#122-implicit-routes) |
+| `cronJobs[]` | `sys_cronJobRun`, `sys_cronJobReplica`; `/cron-jobs` routes | [12.1](#121-lowering), [12.2](#122-implicit-routes) |
+| `aiAgents[]` on a service | agent execution, message and conversation objects; the agent routes and channel webhooks; `.retry` / `.dlq` topics | [12.1](#121-lowering), [12.2](#122-implicit-routes), [12.3](#123-implicit-storage) |
+| `runtimeFilters.savedFiltersEnabled` | `listSavedFilter` and its APIs at `<route>/filters` | [12.1](#121-lowering) |
+| `shoppingCartConfig` | `cart`, `cartItem`, `<base>Campaign`; the cart routes; cart keys | [12.1](#121-lowering), [12.2](#122-implicit-routes) |
+| `realtimeHubs[]` | `<hub>Message`, `<hub>Moderation`; hub routes, `/stream`, `/socket.io/` | [12.1](#121-lowering), [12.2](#122-implicit-routes) |
+| `videoRooms[]` | room session and participant objects (transcripts, insights); room routes; `videorooms/<room>/` recordings | [12.1](#121-lowering), [12.2](#122-implicit-routes), [12.3](#123-implicit-storage) |
+| `contentModels[]` | content, item and version objects; editorial and public content routes | [12.1](#121-lowering), [12.2](#122-implicit-routes) |
+| event streams, job streams, waiting rooms, external feeds | their routes; `sys_job_stream_<name>_*`, `sys_feed_outbox`; the jobs topic; stream archives | [12.2](#122-implicit-routes), [12.3](#123-implicit-storage) |
+| `elasticLogsSettings.elasticLogs[]` | `/admin/elastic-logs` routes; a rolling index per log | [12.2](#122-implicit-routes), [12.3](#123-implicit-storage) |
+| `apiOptions.useIdempotencyKey` | the `<codename>_idempotency` index | [12.3](#123-implicit-storage) |
+| edge controllers, service files, integrations | `/edge`, `/service-files/*`, `/integrations/testconnect/:provider`; `LIB.serviceFiles` | [12.2](#122-implicit-routes), [12.4](#124-library-surface) |
+| library functions, expressions | `LIB.<name>`, `LIB.common`, `API`; the importable module names | [12.4](#124-library-surface) |
+
 A blueprint declares less than the generated system contains. Some patterns stand for many
 core elements, some properties bring routes with them, the runtime keeps bookkeeping
 storage of its own, and every service carries a library that authored code calls by name.

@@ -48,6 +48,8 @@ decision.
 | [`PAYMENT_LIFECYCLE_HOOK_NOT_LOWERED`](payment-lifecycle-hook-not-lowered.md) | warning | a payment lifecycle hook carries a script or condition that not every language target runs |
 | [`PAYMENT_PROVIDER_OPTION_NOT_ALLOWED`](payment-provider-option-not-allowed.md) | error | a literal providerOptions key that the payment adapter refuses before calling the provider |
 | [`PUBLISH_ACTOR_TENANT_SESSION_PRECEDENCE`](publish-actor-tenant-session-precedence.md) | warning | actorTenantId on a publish action is ignored whenever the call has a session tenant |
+| [`RECOMMENDATION_AVAILABLE`](recommendation-available.md) | warning | the object's interaction sources already support recommendation lists that nobody has authored yet |
+| [`RECOMMENDATION_ONE_MAPPING_AWAY`](recommendation-one-mapping-away.md) | warning | a recommendation list needs one more field mapped on an interaction source before it can be used |
 | [`SESSION_FIELD_UNKNOWN`](session-field-unknown.md) | warning | a script reads this.session.<field> that no session carries |
 | [`TARGET_OBJECT_NOT_FOUND`](target-object-not-found.md) | error | a fetch action targets a data object that does not exist |
 | [`UNDEFINED_BUCKET_GATE_ROLE`](undefined-bucket-gate-role.md) | warning | a bucket authorization role list names a role that is not defined |

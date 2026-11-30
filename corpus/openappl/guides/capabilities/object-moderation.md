@@ -35,6 +35,71 @@ support, is in [Relation to the decision family](#relation-to-the-decision-famil
 > [`DecisionCapabilities`](../../spec/DecisionCapabilities.md) ·
 > [`DecisionProviderConfig`](../../spec/DecisionProviderConfig.md)
 
+## Design brief
+
+Read this first. It is what you need to design a moderated object before you read the rest of the page.
+
+### What attaches where
+
+| Piece | Where | What it does |
+|---|---|---|
+| Decision provider entry | `projectSettings.decisionProvidersSettings.decisionProviders[]` | The provider the verdict comes from. Configured once per project. |
+| `objectModeration` block | `objectSettings.objectModeration` on the host object | The switch (`enabled: true`) and the policy. Inert until enabled. |
+| Reason-writing agent (optional) | `agentHub.aiAgents[]` or the service's `aiAgents[]` | The `escalateTo` target. It writes reasons only and never re-decides the verdict. |
+| `contentModeration` on a hub | `realtimeHubs[].contentModeration` | The same moderation for hub messages. |
+| `contentModeration` on a notification | `notificationService.eventNotifications[].contentModeration` | The same moderation for outbound notification content. |
+| `contentModeration` on a content model | `contentModels[].contentModeration` | An `objectModeration` block applied to the objects the model synthesizes. `staged` only. |
+
+### Design decisions
+
+- **This is the default for "the project needs moderation".** Put `objectModeration` on the owning object. A standalone moderation service is for an edge case the pattern does not cover (see [When a standalone moderation service is still justified](#when-a-standalone-moderation-service-is-still-justified)).
+- **Any object can be a host.** Every create and update api the object declares is moderated without changing the api. The verdict never feeds a `permissionCheck`: it is content policy, not authorization.
+- **Required:** `enabled: true`, `providerName` and `policy`. `providerName` must name a declared provider entry (the entry's `name`); there is no fallback (`OBJECT_MODERATION_PROVIDER_NOT_FOUND`). `policy` is a two-sentence plain-language rule, not a prompt.
+- **Mode.** `staged` (default): the real row never exists, or keeps its approved state, until a reviewer or the provider accepts. `onPlace` writes the real row at once and hides it by a read gate. Choose `onPlace` only when a child object needs the parent's real id before approval. It is refused on a content model.
+- **Which properties.** `moderatedProperties` defaults to every user-writable property. Leave out system-driven fields (a `soldCount`), or each sale re-queues the object.
+- **Who.** `reviewerRoles` (default: the platform operator) decide held rows and may not decide their own submission. `exemptRoles` bypass the gate. Trusted transports (cron, internal calls) bypass it too.
+- **Reasons.** `wantReason: true` needs `escalateTo`. `userMessageMode: llm` needs `wantReason`.
+- **Threshold.** `confidenceThreshold` defaults to `0.8`. Keep it outside the provider's drift band around 0.5.
+- **Failures never publish.** `onProviderError` is `failToReview` (default) or `failToReject`. A missing provider key holds every write for a human.
+- **Tenancy.** The review table is tenant-level exactly when the host object is.
+- **Callers must handle `202`.** A held or rejected write answers `202 { moderation }` and writes nothing in `staged` mode. Design the client for it.
+
+### What the pattern adds
+
+- **Review table:** `sys_<X>ModerationReview`, one per moderated object. Only the engine writes it.
+- **Apis per object:** `list<X>ModerationQueue`, `get<X>ModerationReview`, `accept<X>Moderation`, `reject<X>Moderation` (reviewer roles) and `listMy<X>ModerationSubmissions` (the author). Routes are under `/<x>moderationreviews` and `/my<x>moderationsubmissions`.
+- **`onPlace` only:** read-only columns `moderationStatus` and, when the object has no owner field, `moderationAuthorId`, plus a visibility gate on the generated reads (the reads it cannot cover are warned or refused).
+- **Hubs and notifications:** `sys_<hubName>HubMessageModerationReview` per hub and one `sys_NotificationModerationReview`, with the same reviewer apis.
+- **Response and logs:** a `moderation` key on every moderated write response (a gRPC field too) and the `Moderation*` log events.
+
+### Interlocks
+
+- The object must have a create or update api, or nothing is moderated.
+- Writes that bypass the seam: authored CrudActions, internal `API.*` calls, injected apis and custom code. Route user content through the object's own api.
+- `onPlace` refuses a DataView `stat`, a graph or enterprise projection, and a global Elasticsearch aggregation over the object.
+- Not allowed on auth-service or `sys_` objects.
+- On a content model the publish transition is not moderated; a stricter publish policy is a `DecisionAction` on the publish api, not a second moderation.
+
+### Never hand-build
+
+- A moderation status column, queue table, accept and reject pair, or intake and outcome Kafka topics for a moderated object.
+- A central moderation service with a `subjectService` enum and a verdict callback.
+- A moderation pass for hub messages or notification content outside `contentModeration`.
+
+### Read on when
+
+| When you... | Read |
+|---|---|
+| write the full blueprint, set fields and defaults | [Enabling it](#enabling-it) |
+| tune the verdict, threshold and failure behaviour | [The decision](#the-decision) |
+| set up reviewers, self-decision, bypass paths, missing keys, gRPC and other transports | [Human review](#human-review) |
+| need the review lifecycle and reasons | [One pending submission per target](#one-pending-submission-per-target), [Review row statuses](#review-row-statuses), [Two-tier reasons](#two-tier-reasons) |
+| choose between modes and design the `onPlace` read gate | [`mode: staged` vs `mode: onPlace`](#mode-staged-vs-mode-onplace) |
+| build the reviewer surface or read the review row | [The injected apis](#the-injected-apis), [The review row](#the-review-row) |
+| moderate hub messages, notifications or content models | [Hub messages and outbound notifications](#hub-messages-and-outbound-notifications) |
+| compare with `DecisionAction` or read the provider measurements | [Relation to the decision family](#relation-to-the-decision-family) |
+| fix a validation error | [Validation codes](#validation-codes) |
+
 ## This is THE default answer to "this project needs moderation"
 
 When a project needs to moderate user-submitted content, reach for

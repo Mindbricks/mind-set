@@ -5,161 +5,58 @@ description: Write or change an OpenAPPL blueprint JSON file (project settings, 
 
 # OpenAPPL blueprint authoring
 
-A blueprint is one JSON document whose root is the `Project` pattern. You write it as a
-series of small, verified edits. Every property name you write comes from the OpenAPPL
-schema; nothing is guessed.
-
-The corpus is at `{{CORPUS}}`.
+A blueprint is one JSON document rooted at `Project`, written as small validated edits. The corpus
+is at `{{CORPUS}}`. Rules are cited by id (`CR<n>` from the core rules, `BA<s>.<k>` from the card);
+a cited line is the whole rule. When `mindset` is not on the `PATH`, run
+`npx @mindbricks/mind-set <command>`.
 
 ## Before the first edit
 
-1. Read the card `{{CORPUS}}/procedures/blueprint-authoring.md` fully. It is the
-   procedure in short: the lane steps and every rule as an id and one line (`BA5.6`).
-   The full text of each section is a page in `{{CORPUS}}/procedures/blueprint-authoring/`
-   (`01-gather-context.md` to `09-loop-and-gate.md`): the design decisions, editing, the
-   write order, the API shape, value sources, the validation gotchas, library functions
-   and the completeness gate. Open a page when a step or a rule you are about to apply
+1. Read `{{CORPUS}}/guides/core-rules.md` fully, once.
+2. Read the card `{{CORPUS}}/procedures/blueprint-authoring.md` fully. Its sections are pages in
+   `{{CORPUS}}/procedures/blueprint-authoring/` (`01-gather-context.md` to `09-loop-and-gate.md`).
+   Open a page when a step or a rule you are about to apply
    needs it, once per run; never read all of them up front.
-2. Read `{{CORPUS}}/procedures/patterns-catalog.md` and `{{CORPUS}}/procedures/pitfalls.md`.
-   When the catalog marks a pattern you need as architecture-first, read its guide before
-   you design that part.
-3. Read the guides that carry the lessons of earlier deliveries:
-   - `{{CORPUS}}/guides/project-settings.md` before you write `projectSettings`, the roles,
-     the tenancy or any provider (classify what is already there, the provider paths, the
-     hold rule);
-   - `{{CORPUS}}/guides/delivery.md` before you plan the lanes (the modules a delivery
-     loses, one writer per subtree, the whole-project checks, the coverage gate and the
-     warnings ledger);
-   - `{{CORPUS}}/guides/changing-a-blueprint.md` when the blueprint is already delivered;
-   - `{{CORPUS}}/openappl/guides/best-practices/validator-rules.md` before you write an
-     expression or a library body.
-4. Pick the procedure for the part you are writing (same folder):
-   - a domain service: `blueprint-authoring.md` (the card) and its section pages;
-   - `authentication`: `auth-blueprint.md`;
-   - `bffService`: `bff-blueprint.md`;
-   - `notificationService`: `notifications-blueprint.md`;
-   - `agentHub`: `agent-hub-blueprint.md`;
-   - a service that takes payments: `howto-payment-flow.md`; recurring plans:
-     `howto-subscription.md`; editorial content and mail to tasks: the other `howto-*.md`.
-5. Collect the inputs: `design/blueprint-plan.md` and the `design/service-spec-*.md` files
-   when the design skill wrote them, otherwise the user's request. When the request leaves
-   a product decision open, ask; do not decide it silently.
-   - **One service at a time.** Write the project settings and authentication from the plan
-     and their specs, then each service from the plan plus that service's spec only (and the
-     specs of the services it relates to, for the related names). Do not load every spec
-     at once.
-   - **A fresh context per service** where the agent can give one: a subagent per service, or
-     a new session, that gets the plan, the service's spec and the blueprint file. Its
-     context stays small, and so does the cost. Services that depend on another (a relation,
-     an event it consumes) come after it.
-   - **Above about five services, use the lane method** of `{{CORPUS}}/guides/delivery.md`
-     section 2: one source file per service under `blueprint-src/` and an assembly script
-     that validates what it joins, a pilot wave of two or three lanes whose lessons go into
-     the brief before the rest start (no rule broadcasts to running lanes), the BFF and
-     notification lanes after the services, reviewers that apply their own findings. Below
-     that, one session writing one service at a time is cheaper.
-   - **Size the lane and the turn.** A service whose spec is over about 40 KB or about 30
-     APIs is two lanes (objects and read APIs; write APIs and library). No single write (a
-     generator file, a fragment) is above about 20k output tokens: split it. A lane that sat
-     idle past the prompt-cache lifetime is not resumed; a fresh agent starts from its
-     hand-over file, and each repair round is a fresh agent started from a state file.
-   - **Without design documents** (the user asked to skip the design, which OpenAPPL allows),
-     the user's request is the whole input. Ask the decisions the documents would have
-     settled as you reach them: roles, ownership, tenancy, required values, notifications.
-   - Do not start the design flow unasked once the user chose to skip it.
-6. Find the blueprint file. For a new project, start from the closest example in
-   `{{CORPUS}}/examples/` (`todo.json`, `blog.json`, `shop.json`) and keep only what the
-   design needs.
+3. Read `{{CORPUS}}/procedures/patterns-catalog.md` and `{{CORPUS}}/procedures/pitfalls.md`; read
+   the guide of an architecture-first pattern before you design that part.
+4. On demand, once each: `{{CORPUS}}/guides/project-settings.md` (settings, roles, tenancy,
+   providers: CR8), `{{CORPUS}}/guides/delivery.md` (lanes: CR9, CR14, CR21),
+   `{{CORPUS}}/guides/changing-a-blueprint.md` (a delivered blueprint),
+   `{{CORPUS}}/openappl/guides/best-practices/validator-rules.md` (an expression or library body),
+   `{{CORPUS}}/openappl/guides/blueprint/secrets.md` (a credential: CR4, CR5).
+5. The procedure per part, next to the card: `auth-blueprint.md`, `bff-blueprint.md`,
+   `notifications-blueprint.md`, `agent-hub-blueprint.md`, `howto-payment-flow.md` (payments),
+   `howto-subscription.md` (plans), the other `howto-*.md`; a domain service uses the card.
+6. Inputs: `design/blueprint-plan.md` and `design/service-spec-*.md`, else the user's request
+   (CR18, CR20). One service at a time from the plan and its spec, a fresh context per service,
+   dependencies first. Above about five services, use the lane method (`delivery.md` section 2); a
+   service over about 40 KB or about 30 APIs is two lanes. No single write (a generator file, a
+   fragment) is above about 20k output tokens.
+7. A new project starts from the closest of `{{CORPUS}}/examples/` (`todo.json`, `blog.json`,
+   `shop.json`).
 
 ## The loop, one element at a time
 
-For every element (a setting, a data object, a property, an API, an action):
+In the order of `blueprint-authoring/04-write-order.md`:
 
-1. **Look it up.** Open `{{CORPUS}}/openappl/spec/<Pattern>.md` for the pattern you are
-   about to write, and its child patterns. For exact names, types, enum values and
-   defaults, read the pattern in `{{CORPUS}}/openappl.json`.
-2. **Write the smallest edit** that adds or changes that element, at its JSON path. Leave
-   properties at their documented default unless the design needs another value.
-3. **Validate** (below). Fix every error before the next element. Read each warning and
-   either fix it or say in your report why it stays.
-4. **Check the effect.** If the element is a high-level pattern (checkout, subscription,
-   moderation, buckets, ...), read what it lowers to in
-   `{{CORPUS}}/openappl/compiler/12-derived-surface.md` and do not declare those elements
-   again yourself.
+1. **Look it up.** Open `{{CORPUS}}/openappl/spec/<Pattern>.brief.md` for the pattern you write
+   (names, types, required, defaults, allowed values, one sentence per property, the rule codes).
+   Open the full `{{CORPUS}}/openappl/spec/<Pattern>.md` only when a property's behaviour is
+   unclear or a validator code was answered. Schema: `{{CORPUS}}/openappl.json` (CR1).
+2. **Write the smallest edit** at its JSON path (CR2, CR3, BA6.1 to BA6.6 in
+   `blueprint-authoring/06-value-sources.md`). A rule on a built-in auth user API is an
+   `authentication.builtInApiChecks` entry, never a custom API of that name.
+3. **Validate**: `mindset validate <blueprint-file>` (`{{CORPUS}}/guides/validate.md`, CR11). In a
+   lane with per-service source files, the assembly script runs it and prints one line.
+4. **Check the effect** in `{{CORPUS}}/openappl/compiler/12-derived-surface.md` (CR7).
 
-Write in the order of section 4 of the procedure (`blueprint-authoring/04-write-order.md`): project settings, then
-authentication, then each service (data objects and properties before the APIs that use
-them), then the platform modules.
+## Finishing
 
-## Rules
-
-- **Never invent a property name.** If the spec page and `openappl.json` do not have it,
-  it does not exist. Find the pattern that expresses the need, or report the gap as an
-  open item. An unknown key is not ignored: it is an error.
-- **One value source per stored value.** Every required property must get its value on
-  create from exactly one place: a data clause item, the session (`sessionSettings`), a
-  static join, a default, or a sequence. See `blueprint-authoring/06-value-sources.md`. A
-  property required only while a condition holds keeps `isRequired: false` and takes a
-  `basicSettings.requirementCheck`; a rule on a built-in auth user API is an
-  `authentication.builtInApiChecks` entry, never a custom API of the same name.
-- **Ownership comes from the session.** Mark the owner property with
-  `sessionSettings.isOwnerField`; never write the owner from a request value.
-- **Secrets are references.** Every credential value is a reference, never a literal:
-  `"$ENV:STRIPE_SECRET_KEY"` when the deployment holds the value (recommended in a
-  committed blueprint), or `"ENTER_CREDENTIAL"` with `"secret": true` while it is not
-  provided yet. Never write a key the user pasted, never a realistic fake, and never
-  `ENTER_CREDENTIAL` into a key that is not a secret (ask for that value). The two forms
-  and how they relate: `{{CORPUS}}/openappl/guides/blueprint/secrets.md`.
-- **Never a real password.** The seeded super-admin password is readable by everyone who
-  reads the blueprint: write `"$ENV:SUPERADMIN_PASSWORD"`, or a placeholder the
-  administrator changes on first login (`"change-me-on-first-login"`). Never the user's
-  own password, never the default. A `secret-literal` warning from `mindset validate`
-  is a leak until you have replaced the value.
-- **Providers come first.** Do not start a service until every provider its design needs
-  exists in `projectSettings` (the hold rule of `project-settings.md`). Classify what is
-  already there (absent, present and matching, present and diverging) before you write a
-  family; never write over a diverging one.
-- **Modules are not services.** `bffService`, the notification wiring and `agentHub` have
-  no completeness gate of their own and are the parts a delivery loses. Give each one that
-  the design turns on a durable work item, and wire `dataViewName` in the same pass as the
-  DataView (`delivery.md`).
-- **MScript values are descriptors**: `{ "js": "..." }`, one expression.
-- **Do not hand-edit generated output.** The compiler owns the backend code; behaviour
-  you need goes into the blueprint (a workflow action, a library function, an edge
-  controller), never into compiled files.
-
-## Validation
-
-After every edit:
-
-1. Run `mindset validate <blueprint-file>` (when `mindset` is not on the `PATH`: `npx @mindbricks/mind-set validate <blueprint-file>`). It checks structure only: unknown
-   properties, types, enum values, required fields and the root. See
-   `{{CORPUS}}/guides/validate.md`. In a lane that writes per-service source files, the
-   assembly script runs it and prints one line; it is not a turn of its own.
-2. If the environment offers a semantic OpenAPPL validator (an OpenAPPL validator
-   service, or the validation tool of a compiler or hosting platform you are connected
-   to), run it too. It knows the rules a schema cannot express, such as a missing value
-   source or an ownership check without an owner field. Use its error codes with
-   `{{CORPUS}}/guides/review.md` to find the fix.
-3. Without a semantic validator, say so in your report, and walk the checklist in
-   `{{CORPUS}}/guides/review.md` over what you wrote before you call the blueprint done.
-
-4. When the design documents exist (`design/`), run `mindset spec-coverage <blueprint-file>`
-   before you call the blueprint done. Every document must have produced its artifact; a
-   gap is either written now or declined on purpose with
-   `mindset spec-coverage --declare <doc> --reason "<why>" --by "<who>"`. It checks that
-   each target exists, not that it is complete: that is still your completeness check.
-
-5. After the last write of a delivery, keep the warnings ledger of `delivery.md` section 5:
-   every warning code is fixed or has a recorded decision pinned to its count. Sweep a defect
-   class with the validator, not with a text search.
+The semantic validator, with `{{CORPUS}}/guides/review.md` (CR12); `mindset spec-coverage
+<blueprint-file>` when `design/` exists (CR13); the warnings ledger (CR14, CR15).
 
 ## Done when
 
-- `mindset validate` reports no errors and no `secret-literal` warning, and the semantic
-  validator (when there is one) reports no errors;
-- `mindset spec-coverage` is OK when there are design documents;
-- every data object, API and setting in the design inputs is in the blueprint (the
-  completeness gate, rule `BA9.6` of `blueprint-authoring/09-loop-and-gate.md`);
-- your report lists what you wrote, the warnings that remain and why, and every open
-  item.
+`mindset validate` has no error and no `secret-literal` warning, the semantic validator (if any)
+no error, `spec-coverage` is OK with design documents, the completeness gate passes (BA9.6,
+`blueprint-authoring/09-loop-and-gate.md`) and the report is complete (CR17, BA9.7).

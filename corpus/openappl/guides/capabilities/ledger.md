@@ -30,6 +30,78 @@ bugs; the pattern closes the four structural hazards that cause them:
 4. **Duplicated near-identical FIFO code** — one engine per ledger,
    generated, with the consumption policy declared in the blueprint.
 
+## Design brief
+
+Read this first. It tells you what the ledger pattern adds, so you design around it and never rebuild it.
+
+### The pattern at a glance
+
+| Question | Answer |
+|----------|--------|
+| What carries it? | One relational data object in a service: `objectSettings.ledgerSettings.objectOwnsALedger: true`, with `objectSettings.ledgerSettings.configuration` (a `LedgerConfig`). |
+| What is the unit of ownership? | The owner ROW. Each row owns one ledger, bound by one FK (`ownerId`). |
+| Which database? | Relational only. mongodb is refused at design time (`LEDGER_REQUIRES_RELATIONAL_DB`). |
+| How many per object? | One ledger per object. Several ledger objects in one service need distinct stems (`LEDGER_STEM_COLLISION`). |
+| Tenant scope | Mark the owner object `objectDataIsInTenantLevel`. The satellites carry no tenant column; they inherit isolation through `ownerId`. |
+| Who may call what? | The generated mutating APIs are parametric (`ownerId` is a parameter) and run as the system. User screens never call them: you write thin wrapper APIs that own the session. |
+
+### What the pattern adds (never hand-built)
+
+| Asset | Name (default stem `<owner>Ledger`) |
+|-------|------------------------------------------|
+| Lots | `sys_<owner>LedgerEntry`: `amount`, `remaining`, `status`, `availableAt`, `expiresAt`, `sourceRef` |
+| Movement log | `sys_<owner>LedgerMovement`: append-only, unique `idempotencyKey`, balance snapshots, `allocationDetail` |
+| Holds | `sys_<owner>LedgerReservation`, only when `reservation.enabled` |
+| Owner columns | `<ledgerName>Version`, and Available / Pending / Reserved in materialized mode. Never declare them (`LEDGER_RESERVED_FIELD_COLLISION`). |
+| APIs | `earn<Stem>`, `consume<Stem>`, `reserve<Stem>`, `commit<Stem>Reservation`, `release<Stem>Reservation`, `get<Stem>Balance`, `list<Stem>Entries`; opt-in `adjust<Stem>` and `void<Stem>BySource` (`"emit": true`) |
+| Crons | mature, expire, remind, sweep, verify (config-gated) |
+| Events | `<prefix>.movement.*`, `.reservation.*`, `.entry.*`, `.invariant.violated`, opt-in `.balance.changed` |
+
+An explicit `ledgerName` renames the whole family (`earnPoints`).
+
+### Decisions that shape the design
+
+| Decision | Choices and consequence |
+|----------|-------------------------|
+| Owner identity | Dimensions (store, asset) are ordinary columns on the owner object, not ledger machinery. Put a unique index over the identity columns, or `LEDGER_OWNER_IDENTITY_UNINDEXED` warns. Polymorphic owners use a thin owner object with a type column, never a polymorphic FK. |
+| Owner key | `configuration.ownerKeyProperty` defaults to `id`. An alternate key must be a required, non-array `ID` with a globally unique full-domain index (`LEDGER_OWNER_KEY_UNSUPPORTED`). |
+| Unit | Exactly one of `unit.scale` (global) or `unit.scaleProperty` (per-asset owner column). Both or neither is an error (`LEDGER_UNIT_SCALE_CONFLICT`, `LEDGER_UNIT_SCALE_MISSING`). |
+| Balance mode | `materialized` (default, compare-and-set on owner columns) or `derived` (per read). `derived` needs `allowNegative: true` (`LEDGER_DERIVED_NEGATIVE_UNENFORCEABLE`). |
+| Consumption policy | `fifo` (default), `fefo`, `lifo`. |
+| Pending value | Declare `entryMaturity` to mature lots. A future `availableAt` without it sits pending forever (`LEDGER_MATURITY_OVERRIDE_WITHOUT_CRON`). |
+| Expiry | `expiry.enabled` with `ttl`. The reserved part of an expired lot survives. |
+| Two-phase holds | `reservation.enabled`, `commitPolicy` `exact` or `partial`, optional `referenceProperty` (one open hold per owner and reference). |
+| Corrections and refunds | `adjust` (signed, `reason` required) and `voidBySource` (takes back a pending or available credit) are off by default. Gate REST mounts with `checkRoles` (`LEDGER_REST_MUTATION_UNGATED`). |
+
+### Rules to design by
+
+- **Storage is minor, every read is major.** Amounts are integers in minor units on the write side. Every read surface (REST, SSE, MCP, Kafka, events, search index) answers major units, converted once. gRPC and the in-process `await API.<name>(...)` call stay in minor units. Never write a client-side conversion helper.
+- **Idempotency.** `idempotencyKey` is required on every mutation. Derive it from the business fact (`order:<orderId>:earn`), never from an attempt counter. A retry returns the original result with `alreadyProcessed: true`, never a 409.
+- **User-facing flows are wrappers.** The wrapper resolves the owner row from the session and calls the internal API. On a tenant-scoped owner it passes `{ session: this.session }` as the second argument, where the compiler supports it.
+- **Scoped reads.** `get<Stem>Balance` and `list<Stem>Entries` address the owner row. An owner the caller cannot reach answers 404. A `routePath` override must keep the `:ownerId` segment (`LEDGER_ROUTE_PATH_DROPS_URLPATH_PARAM`).
+- **Events** are advisory and post-commit.
+- **Not in v1:** atomic cross-ledger transfer (a two-leg wrapper owns its compensation), cross-owner portfolio state (use a DataView or list over owner rows), retry or attempt machinery.
+- **Related, distinct:** marketplace platform settlement (`settlementMode: "platformSettled"`) injects its own earnings and instruction tables. It is not this pattern. See [Intermediation vs reseller billing](intermediation-vs-reseller-billing.md).
+
+### Never hand-build
+
+- The lot, movement and reservation objects, or a FIFO / FEFO engine.
+- Balance columns, the version column, or any compare-and-set code.
+- Earn, consume, reserve, commit, release, balance and entry-list APIs.
+- Maturity, expiry, hold-sweep and invariant crons, and the ledger events.
+- A minor-to-major conversion in a client or a read path.
+
+### Read on when
+
+| When you... | Read |
+|-------------|------|
+| Enable the pattern and read the generated names | [Enabling it](#enabling-it), [What gets generated](#what-gets-generated) |
+| Model owners, tenants, keys and units | [Ownership is the row](#ownership-is-the-row-dividers-are-identity-columns), [Units and scales](#units-and-scales), [Storage is minor, every READ is major](#storage-is-minor-every-read-is-major) |
+| Choose balance, policy, maturity, expiry, holds | [The three-number balance](#the-three-number-balance), [Consumption policies](#consumption-policies), [Maturity](#maturity-pending-is-not-a-separate-concept), [Expiry](#expiry-the-reserved-remainder-survives), [Two-phase reservations](#two-phase-reservations) |
+| Write wrappers and bind APIs | [Idempotency](#idempotency-the-key-identifies-the-operation), [The API roster](#the-api-roster), [How the two reads are scoped](#how-the-two-reads-are-scoped), [Reversing a source's credit](#reversing-a-sources-credit-voidbysource), [Session never enters the ledger core](#session-never-enters-the-ledger-core) |
+| Subscribe to events or schedule crons | [Events](#events), [Balance snapshot contract](#balance-snapshot-contract), [Cron schedule knobs](#cron-schedule-knobs) |
+| Check limits and find a model scenario | [Honest scope boundaries](#honest-scope-boundaries-v1), [Worked scenarios](#worked-scenarios) |
+
 ## Enabling it
 
 ```json

@@ -28,11 +28,11 @@ reported only as an unknown-key warning.
 - A request body can only ask for what the entry allows. For example, `cardInfo` and `saveCard`
   travel in `paymentUserParams`, but only an entry with `directCardEntry: true`
   accepts them. See
-  [A card entered on the app's own frontend](../providers/payment.md#a-card-entered-on-the-apps-own-frontend-directcardentry).
+  [A card entered on the app's own frontend](../providers/payment/iyzico.md#a-card-entered-on-the-apps-own-frontend-directcardentry).
 - Keep each secret on the entry with an EMPTY value and let the hosting
   platform inject the real value. A key removed from the entry counts as
-  missing and forces mock mode. See the iyzico section of
-  [Payment providers](../providers/payment.md#iyzico).
+  missing and forces mock mode. See the
+  [iyzico payment provider page](../providers/payment/iyzico.md).
 
 The injected payment routes (start, refresh, status, subscribe, cancel,
 refund, webhook, the browser returns) exist once an object opts in; you do
@@ -95,9 +95,9 @@ Business API. See
    Object parameter. Declare one shape, not both.
 
 Detail: the iyzico sections
-[A card entered on the app's own frontend](../providers/payment.md#a-card-entered-on-the-apps-own-frontend-directcardentry),
-[Saved cards](../providers/payment.md#saved-cards) and
-[Charging a saved card without 3-D Secure](../providers/payment.md#charging-a-saved-card-without-3-d-secure-savedcardthreedsmode),
+[A card entered on the app's own frontend](../providers/payment/iyzico.md#a-card-entered-on-the-apps-own-frontend-directcardentry),
+[Saved cards](../providers/payment/iyzico.md#saved-cards) and
+[Charging a saved card without 3-D Secure](../providers/payment/iyzico.md#charging-a-saved-card-without-3-d-secure-savedcardthreedsmode),
 and [PaymentAction](../actions/payment-action.md).
 
 **Codes you will meet:** `400 PAYMENT_CARD_INVALID`, `PAYMENT_CARD_EXPIRED`,
@@ -112,7 +112,7 @@ and [PaymentAction](../actions/payment-action.md).
 1. **Account:** ask iyzico whether the marketplace product is active, and
    set `marketplaceActive: true` in the entry's `configuration[]` when it
    is. See
-   [Account facts a compiler cannot read](../providers/payment.md#account-facts-a-compiler-cannot-read).
+   [Account facts a compiler cannot read](../providers/payment/iyzico.md#account-facts-a-compiler-cannot-read).
 2. **Seller object:** a `marketplace` block with `sellerAccountProperty`
    (where the seller's provider key lives), `allowedSellerTypes` and
    `sellerOnboarding` (the roles the sub-merchant is created from, the IBAN
@@ -124,7 +124,7 @@ and [PaymentAction](../actions/payment-action.md).
    names the seller object in `sellerAccountObject`, with
    `sellerAccountProperty` and `applicationFeeProperty` on the order. Do not
    put `sellerOnboarding` on the order block. See
-   [Marketplace (sub-merchants)](../providers/payment.md#marketplace-sub-merchants).
+   [Marketplace (sub-merchants)](../providers/payment/iyzico.md#marketplace-sub-merchants).
 4. **Create the order** and copy the seller's `subMerchantKey` (the
    connected account's `providerAccountId`) onto it. The routing is read
    from the STORED order row, so protect that column. A caller that sends
@@ -142,7 +142,7 @@ and [PaymentAction](../actions/payment-action.md).
    was held. The onboarding progress read
    (`GET .../:accountId/onboarding/progress`) re-reads the sub-merchant at
    iyzico first. See
-   [Marketplace (sub-merchants)](../providers/payment.md#marketplace-sub-merchants).
+   [Marketplace (sub-merchants)](../providers/payment/iyzico.md#marketplace-sub-merchants).
 
 **Codes:** `400 SELLER_ACCOUNT_UNRESOLVED` (no seller found: a missing
 `sellerAccountObject`, a key of another tenant, or a chain of pointers),
@@ -150,7 +150,7 @@ and [PaymentAction](../actions/payment-action.md).
 `400 PAYMENT_ROUTING_FIELD_FORBIDDEN`, `400 IYZICO_MARKETPLACE_ROUTING_CONFLICT`,
 `409 PROVIDER_MARKETPLACE_NOT_ACTIVATED` (the account has no marketplace
 product), iyzico `5068` (a seller without an IBAN cannot be settled). See
-[Marketplace (sub-merchants)](../providers/payment.md#marketplace-sub-merchants).
+[Marketplace (sub-merchants)](../providers/payment/iyzico.md#marketplace-sub-merchants).
 
 ## Flow 3: the platform's own sale on a marketplace account
 
@@ -168,7 +168,7 @@ own sale:
 An order object with no marketplace block (a ticket object on the same
 entry) only makes own sales. A basket is either one seller's split or an
 own sale; split mixed baskets into one order per seller. See
-[Marketplace (sub-merchants)](../providers/payment.md#marketplace-sub-merchants)
+[Marketplace (sub-merchants)](../providers/payment/iyzico.md#marketplace-sub-merchants)
 for the own-sale basket rules.
 
 **Codes:** `400 IYZICO_OWN_SALE_NOT_CONFIGURED`; design time
@@ -207,7 +207,7 @@ for the own-sale basket rules.
    does not yet, so it holds nothing there.
 
 Detail: the iyzico section
-[Marketplace (sub-merchants)](../providers/payment.md#marketplace-sub-merchants)
+[Marketplace (sub-merchants)](../providers/payment/iyzico.md#marketplace-sub-merchants)
 (releasing the seller's share, payouts and the held seller), and
 [PayoutAction](../actions/payout-action.md).
 
@@ -289,7 +289,7 @@ verified card of their own re-pins an active subscription, and a past_due one
 pays its outstanding cycle on the new card at once. A refused, failed or
 abandoned change leaves the old card pinned and the dunning schedule exactly
 as it was (a subscription dunning had parked stays parked). See
-[Subscriptions in tokenized mode](../providers/payment.md#subscriptions-in-tokenized-mode-subscriptionmode-tokenized).
+[Subscriptions in tokenized mode](../providers/payment/iyzico.md#subscriptions-in-tokenized-mode-subscriptionmode-tokenized).
 The card change route takes the `change` gate (`changeRoles`, else the
 shared gate). Under `verifyOnce` an active subscription can switch only to a
 card a 3-D Secure payment has verified: a card added through
@@ -303,7 +303,7 @@ past_due new-card form,
 `paymentUserParams.makeDefault: true` beside `saveCard: true` also makes the
 filed card the wallet default; the subscription is re-pinned to it either
 way. See also
-[Saved cards](../providers/payment.md#saved-cards) for cards saved before the
+[Saved cards](../providers/payment/iyzico.md#saved-cards) for cards saved before the
 verified mark existed.
 
 **Codes:** `409 SUBSCRIPTION_OPENING_PAYMENT_NOT_SETTLED` (not paid yet, or
@@ -321,10 +321,10 @@ route, never a `SubscriptionAction`) and
 `IYZICO_SUBSCRIPTION_MARKETPLACE_INTERLOCK`.
 
 Detail:
-[Subscriptions in tokenized mode](../providers/payment.md#subscriptions-in-tokenized-mode-subscriptionmode-tokenized)
+[Subscriptions in tokenized mode](../providers/payment/iyzico.md#subscriptions-in-tokenized-mode-subscriptionmode-tokenized)
 (the signup step by step, cancel and re-price, and `recharge-now` as a test
 tool). Adyen's tokenized mode has open gaps of its own (see the
-[Adyen section](../providers/payment.md#adyen)).
+[Adyen section](../providers/payment/adyen.md)).
 
 ## Flow 6: a hosted subscription (the provider runs the cycle)
 
@@ -347,7 +347,7 @@ no cancel or expiry webhook, so the service reconciles hosted subscriptions
 itself: its scheduler worker reads open rows back from iyzico and records a
 status that moved, and an operator can refresh one with
 `POST /v1/<object>subscription/:subscriptionId/refresh`. See
-[Subscriptions in hosted mode](../providers/payment.md#subscriptions-in-hosted-mode-default).
+[Subscriptions in hosted mode](../providers/payment/iyzico.md#subscriptions-in-hosted-mode-default).
 
 A create whose answer was lost (a timeout, a provider 5xx) keeps its
 attempt. Stripe may re-send the same provider idempotency key only while the
@@ -484,7 +484,7 @@ status feed, use the lifecycle events (`publishLifecycleEvents`) or the
 
 Detail: [Webhook routing](./payment-workflow.md#webhook-routing) and the iyzico
 section
-[Webhook verification and events](../providers/payment.md#webhook-verification-and-events)
+[Webhook verification and events](../providers/payment/iyzico.md#webhook-verification-and-events)
 (the relay fails safe on iyzico's redelivery).
 
 **Codes:** design time `PAYMENT_WEBHOOK_OWNER_UNDECLARED`,
@@ -558,7 +558,7 @@ route, a person completes the bank page in a browser with a sandbox test
 card, and the order is then refreshed and its status, events and logs read.
 For a vendor rule nobody has measured, write a probe script that the person
 runs with their own credentials. See also
-[Testing without card data](../providers/payment.md#testing-without-card-data).
+[Testing without card data](../providers/payment/iyzico.md#testing-without-card-data).
 
 ## Open gaps to design around
 
@@ -566,23 +566,23 @@ These are current behaviours, each with its workaround on the linked page:
 
 - A new card on an ACTIVE tokenized subscription needs a separate save first;
   the card change route takes a new card only for a past_due one
-  ([Subscriptions in tokenized mode](../providers/payment.md#subscriptions-in-tokenized-mode-subscriptionmode-tokenized)).
+  ([Subscriptions in tokenized mode](../providers/payment/iyzico.md#subscriptions-in-tokenized-mode-subscriptionmode-tokenized)).
 - A `period_end` cancel leaves the row `active` after the period
-  ([Subscriptions in tokenized mode](../providers/payment.md#subscriptions-in-tokenized-mode-subscriptionmode-tokenized)).
+  ([Subscriptions in tokenized mode](../providers/payment/iyzico.md#subscriptions-in-tokenized-mode-subscriptionmode-tokenized)).
 - The `sys_` payment tables publish row-change database events, not
   business events; build a feed on `publishLifecycleEvents` instead.
 - iyzico reports no seller payout state yet, so `payoutEnabled` holds
   nothing on iyzico (the platform suspension does). iyzico's sub-merchant
   state field is not measured, and neither is what iyzico's approval pays
   after a partial refund: the service books the pro-rata remainder
-  ([Marketplace (sub-merchants)](../providers/payment.md#marketplace-sub-merchants)).
+  ([Marketplace (sub-merchants)](../providers/payment/iyzico.md#marketplace-sub-merchants)).
 - A card filed by a payment is not the default card
-  ([Saved cards](../providers/payment.md#saved-cards)).
+  ([Saved cards](../providers/payment/iyzico.md#saved-cards)).
 - The Adyen tokenized subscribe route's row writes
-  ([Adyen](../providers/payment.md#adyen)).
+  ([Adyen](../providers/payment/adyen.md)).
 - A hosted renewal on a cross-sourced invoicing object needs
   `issuePolicy: onSubscriptionInvoicePaid` and a subscription source
-  ([Subscriptions in hosted mode](../providers/payment.md#subscriptions-in-hosted-mode-default)).
+  ([Subscriptions in hosted mode](../providers/payment/iyzico.md#subscriptions-in-hosted-mode-default)).
 
 ## See also
 

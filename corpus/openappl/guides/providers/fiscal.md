@@ -23,6 +23,66 @@ this page does not repeat them. See also
 [FiscalCapabilities](../../spec/FiscalCapabilities.md) and
 [FiscalizeAction](../../spec/FiscalizeAction.md).
 
+## Design brief
+
+Read this first: what to declare, and what the pattern already builds.
+
+### What to declare
+
+| Where | What it carries |
+|---|---|
+| `projectSettings.fiscalProvidersSettings.fiscalProviders[]` | Each entry binds an integrator account: the brand, the network (`GIB`), the seller identity (`sellerTaxId`, `sellerName`, `sellerAddress`, `sellerDistrict`, `sellerCity`), `environment`, the serial prefixes (`serialPrefix`, `eInvoiceSerialPrefix`), and optional `capabilities` that only narrow the brand defaults |
+| `objectSettings.fiscalization` on a data object | The opt-in. Its `configuration` carries `fiscalProviderName` (implicit with exactly one entry), `jurisdiction` (`TR` first), `buyerParty` (the buyer `taxId` slot keys the routing), `submitPolicy`, `onFiscalError`, and for Turkish cases `internetSale`, `documentTypeMap` with `originalRefProperty`, and `useCommercialInvoiceProfile` |
+| `objectSettings.invoicing` on the same object | Needed for the normal path: the document is built from the frozen invoice snapshot, never from the live row. Fiscalization without invoicing has no document source, and a manual submit is a typed 400 |
+| `marketplace.configuration.payoutGate` | Only for the merchant model: payouts wait for an inbound invoice |
+
+- There is no internal fiscal brand and no bridge family. Pick an integrator brand, or the credential-free `mock` for development and test.
+- The seller identity lives on the provider entry, not on the object. Declare `sellerParty` on an object only when the issuer varies per row. A per-tenant seller identity is not supported. An unbound seller is the ERROR `FISCAL_SELLER_PARTY_UNBOUND`.
+- Ownership: each document row takes `ownerId` from the owning object's owner column (`sessionSettings.isOwnerField: true`). Without one, only operators can read the documents (WARNING `FISCAL_OWNER_UNBINDABLE`).
+- Who may call what: the ledger has no REST write surface at all. Operators move rows only through `resubmit`, `cancel` and `query-status`. `events` and `serials` are platform-operator only on a multi-tenant project.
+
+### Decisions that change the design
+
+- **Brand and capabilities.** Capabilities derive from the brand. Inbound polling is opt-in; among GIB brands only `nilvera` and `uyumsoft` implement it. Vendor numbering (`serialAssignment: vendor`) exists only for `uyumsoft`.
+- **Numbering.** The two prefixes must differ (e-Arsiv and e-Fatura). Use one entry per fiscalizing service: two services on one entry is the ERROR `FISCAL_SERIAL_NAMESPACE_SHARED`. A series can have gaps. Set a floor (`serialSequenceStart` with its year) when the account already issued numbers.
+- **Submission style.** `submitPolicy: onInvoiceFinalized` rides the invoice finalize. For an object that does not ride the bridge, drive it with `FiscalizeAction` from a workflow.
+- **Failure policy.** `onFiscalError`: `continueRoute` (default) records the document `failed` and the invoice work goes on; `throwError` halts.
+- **Turkish route.** The buyer tax id decides the scheme: none is a consumer (`TR_EARSIV`), 11 digits a person, 10 digits a company; a registered buyer gets `TR_EFATURA`. A blueprint never writes the routing.
+- **Internet sale** is an object-level fact. A TR block that binds anything declares `carrierMode` (`carrierCompany`, `selfDelivery` or `noShipment`) and, for a carrier company, a tax id and a title source; an empty mode with no shipment slot defaults to `noShipment` (WARNING).
+- **Returns.** A customer return is not fiscalized. A credit note (IADE) is only for the fiscalizing party's own returns, through `documentTypeMap` plus `originalRefProperty`.
+- **Zero-VAT lines** need an exemption code, which also decides the invoice type.
+- **Marketplace.** Merchant model: `payoutGate`. Intermediary model: commission invoicing with fiscalization on the commission record. A merchant-of-record payment provider suppresses the bridge.
+
+### Interlocks
+
+- Payment: a merchant-of-record payment provider suppresses the fiscal bridge; the payout gate needs a platform-booked cadence (`on_demand` or `scheduled`).
+- Tenancy: inbound polling skips tenant-scoped objects (WARNING `FISCAL_INBOUND_TENANT_UNSUPPORTED`).
+- Environments: `environment` defaults to `test`. Outside production, missing credentials run the named mock; in production the answer is 503 `FISCAL_PROVIDER_UNAVAILABLE`.
+
+### The pattern adds: never hand-build
+
+- Tables: `sys_<Object>FiscalDocument` per object; `sys_fiscalEvent`, `sys_fiscalArtifact` and `sys_fiscalSerialSequence` per service.
+- Routes and jobs: the `/v1/fiscal/admin/...` surface (events, serials, ledger list and row, artifacts, resubmit, cancel, query-status), the status cron, the inbound cron, the webhook ingress.
+- Events and hooks: the eight `fiscal.*` events; the hooks `afterFiscalSubmitted`, `afterFiscalAccepted`, `afterFiscalRejected`, `afterFiscalCanceled`, `afterFiscalFailed`; `afterPayoutHeld` with the gate.
+- The state machine, ETTN and serial allocation, the UBL-TR document, artifacts, the buyer lookup and the routing.
+- Do not build your own ledger table, status poller, serial counter or buyer-registration check.
+
+### Read on when
+
+| When you... | Read |
+|---|---|
+| bind an object, set capabilities or understand the credential fallback | [Binding an object](#binding-an-object), [Capabilities](#capabilities), [Credential fallback](#credential-fallback) |
+| read or react to document state, hooks and what an integrator answered | [The data model](#the-data-model), [The document state machine](#the-document-state-machine), [Events and hooks](#events-and-hooks) |
+| set prefixes, floors, vendor numbering or chase a gap | [Serial numbering](#serial-numbering), [Floors](#floors-starting-past-an-accounts-high-water-mark), [Where a series can have gaps](#where-a-series-can-have-gaps) |
+| design Turkish routing, returns or credit notes | [Turkish routing](#turkish-routing-buyer-typing-decides-the-scheme), [Customer returns](#customer-returns-are-not-fiscalized), [Credit notes](#credit-notes-iade-the-fiscalizing-partys-own-returns-only) |
+| sell online (internet sale, carrier party) | [Internet sales](#internet-sales-e-commerce) |
+| wire the invoice bridge, merchant-of-record rule, crons and routes | [The invoice bridge](#the-invoice-bridge-and-the-submit-policy), [The merchant-of-record rule](#the-merchant-of-record-rule), [Cron and webhook gating](#cron-and-webhook-gating), [The generated route surface](#the-generated-route-surface) |
+| handle zero-VAT lines or check the document shape | [Zero-VAT lines](#zero-vat-lines-exemption-codes-and-the-invoice-type), [Schema conformance](#schema-conformance) |
+| build a marketplace payout flow | [Inbound documents and the payout gate](#inbound-documents-and-the-payout-gate), [The intermediary model](#recipe-the-intermediary-model) |
+| pick or debug a brand | [mock](#mock), [custom](#custom), [elogo](#elogo), [foriba](#foriba), [nilvera](#nilvera), [izibiz](#izibiz), [uyumsoft](#uyumsoft) |
+| deploy, configure environments or go live | [Operations](#operations) |
+
+
 ## Family rules
 
 ### Fiscalization is its own axis

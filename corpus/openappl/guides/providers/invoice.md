@@ -24,6 +24,68 @@ this page does not repeat them. See also
 [InvoiceAction](../../spec/InvoiceAction.md) and
 [InvoiceLifecycleHook](../../spec/InvoiceLifecycleHook.md).
 
+## Design brief
+
+Read this first. It tells you what an invoice-bearing object and its provider add, so you design the blueprint around them and never rebuild them.
+
+### The family at a glance
+
+| Question | Answer |
+|----------|--------|
+| What turns it on? | `objectSettings.invoicing` on a data object (an order, a contract). The object stays the free domain surface; the invoice ledger is separate. |
+| What is the provider? | An entry of `projectSettings.invoiceProvidersSettings.invoiceProviders[]`. It answers one question: who is the system of record for that object's invoices. |
+| Is a provider required? | No. With none bound, the built-in `internal` provider is used. The behaviour (routes, hooks, mirror tables) is the same for every provider. |
+| How is it bound? | By the object's `configuration.providerName` (a null value binds `internal`), else the single declared entry, else implicit `internal`. With several entries, bind explicitly (`UNKNOWN_INVOICE_PROVIDER` if the name resolves to nothing). |
+| Brands | Native cloud brands (`stripe`) own their credentials in `configuration[]`. Bridge brands (`sap`, `dynamics365`, `netsuite`, `logoTiger`) name an enterprise integration through `integrationName` and carry no credentials. Only `internal` and `stripe` have adapters; other brands are declarable ahead of them. |
+| Separate entries | An invoice entry of a brand is a separate account entry from a payment entry of the same brand and never shares its credentials. Secrets are left blank in the blueprint and supplied at deploy time. |
+| Ownership and tenant | The ledger tables carry `ownerId`, stamped from the source row's owner column (`sessionSettings.isOwnerField`). Without one, `ownerId` is null, customers read nothing, and `INVOICE_OWNER_UNBINDABLE` warns. Tenancy follows the source object (`configuration.sourceObjectName`, or the object itself). |
+| Fiscalization | A separate opt-in (`objectSettings.fiscalization`, with its own fiscal provider). The invoice does not need it. |
+
+### What the family adds (never hand-built)
+
+| Asset | Name |
+|-------|------|
+| Header, lines, credit notes | `sys_<X>Invoice`, `sys_<X>InvoiceLine` (immutable snapshot), `sys_<X>CreditNote` |
+| Allocation | `sys_<X>InvoicePayment`: the N:M bridge between invoices and payments |
+| Counter, outbox | `sys_invoiceSequence` (per series and year, once per service); `sys_invoiceEvent` only with an external webhook provider |
+| Routes | `GET /v1/<x>invoices/:invoiceId`; operator `POST` create, finalize, void, apply-payment, and `POST /v1/<x>creditnotes` (credit-note providers only); owner-scoped list reads; admin sequence reads |
+| Hooks | `afterInvoiceFinalized`, `afterInvoicePaid`, `afterInvoicePartiallyPaid`, `afterInvoiceVoided`, `afterInvoiceUncollectible`, `afterCreditNoteIssued`, `afterPaymentApplied` |
+| Bridges and events | The `payment.captured` bridge; with `publishLifecycleEvents: true`, events such as `invoice.finalized` and `creditnote.issued`, one topic each |
+
+### Decisions that shape the design
+
+| Decision | Choices and consequence |
+|----------|-------------------------|
+| Issue policy | `manual` (default), `onPaymentCaptured` (B2C: the object needs `checkout` and `invoicing` and is its own source), `onSourceCreate` (B2B invoice first, with `dueDateProperty`). `issueCondition` sees `order`, `source`, `payment`, never the row (`CONDITION_THIS_NOT_IN_CONTEXT`). |
+| Lines | Bind `invoiceLineRelation` for real lines, or `amountProperty` for a single line. Lines are frozen when the draft is cut. Prices are net by default; `pricesIncludeVat: true` needs `vatRateProperty` (`INVOICE_LINE_VAT_INCLUSIVE_WITHOUT_RATE`). |
+| Numbering | `series`, `prefix`, `resetPeriod` for `internal`. A brand that numbers itself returns its own number, and a caller-assigned number is then a 400. |
+| System of record | `internal` (local), `stripe` (external-first with a mirror), or a bridge brand (delegation to a customer platform). |
+| Enterprise projection | Bridge-brand invoicing plus `enterpriseProjection` on one object is an error (`INVOICING_CONFLICTS_WITH_ENTERPRISE_PROJECTION`). With a native provider it is a warning. |
+| Manual flows | `InvoiceAction` with `operation` `create`, `finalize`, `void`, `applyPayment`, `creditNote`. Its provider must match the object's (`INVOICE_ACTION_PROVIDER_MISMATCH`). |
+
+### Rules to design by
+
+- **The ledger is written only by the lifecycle.** No REST update a buyer can reach touches totals, status or `amountPaid`.
+- **Finalize seals the invoice.** Only a `draft` can be finalized. Correct a finalized invoice with a credit note or a void. A `partially_paid` or `paid` invoice cannot be voided. Overpayment is a 400.
+- **Capabilities only narrow.** Defaults derive from the brand; the adapter refuses a call outside the set with a 400.
+- **Merchant of record.** A capturing provider with `capabilities.isMerchantOfRecord = true` suppresses the invoice bridge: it already invoices the sale.
+- **Refunds.** With `onPaymentCaptured` and a provider that `supportsCreditNotes`, a successful refund issues a credit note on a paid invoice (key `refund-<providerRefundId>`) or voids a draft or open invoice.
+- **Hooks have no request, session or user.** They run after the transition is persisted and never roll it back.
+
+### Read on when
+
+| When you... | Read |
+|-------------|------|
+| Bind a provider, set capabilities, name brands, validate an entry | [Resolving the binding](#resolving-the-binding), [Native and bridge brands](#native-and-bridge-brands), [Validation](#validation), [Capabilities](#capabilities) |
+| Model the ledger, lines, VAT, numbering and the status machine | [The data model](#the-data-model), [Injected tables](#injected-tables), [Snapshot semantics](#snapshot-semantics), [Net and gross line prices](#net-and-gross-line-prices), [The invoice state machine](#the-invoice-state-machine), [Numbering](#numbering-internal-provider) |
+| Pick an issue policy | [Issue policies](#issue-policies) |
+| Wire payments, refunds and the bridge outcome log | [Invoicing and payments](#invoicing-and-payments-allocation-not-coupling), [The `payment.captured` bridge](#the-paymentcaptured-bridge), [The bridge outcome log](#the-bridge-outcome-log), [Merchant-of-record suppression](#merchant-of-record-suppression), [Successful refunds](#successful-refunds) |
+| Combine with an enterprise projection | [The ownership rule](#invoicing-and-enterprise-projection-the-ownership-rule) |
+| Write `InvoiceAction`, hooks or read the route surface | [InvoiceAction](#invoiceaction), [Lifecycle hooks](#lifecycle-hooks), [The generated route surface](#the-generated-route-surface) |
+| Publish lifecycle events or span services | [Cross-service topology](#cross-service-topology) |
+| Look at one brand (`internal`, `stripe`, webhook-less, `custom`) | [internal](#internal), [stripe](#stripe), [Webhook-less external brands](#webhook-less-external-brands), [custom](#custom) |
+| Deploy, onboard a provider, set secrets | [Operations](#operations) |
+
 ## Family rules
 
 ### Four concepts

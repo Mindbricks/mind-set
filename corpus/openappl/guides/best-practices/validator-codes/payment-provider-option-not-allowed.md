@@ -19,7 +19,7 @@ options in the blueprint: the `transform` or the `defaultValue` of its `provider
 parameter (or the `providerOptions` key of a `paymentUserParams` literal) is an object with such a key.
 The payment route therefore fails every payment it starts with that value: always for a `transform`,
 whenever the caller sends nothing for a `defaultValue`. The accepted keys per provider are listed in
-[Payment providers](../../providers/payment.md#caller-provider-options); the check runs for the
+[Payment providers](../../providers/payment/stripe.md#caller-provider-options); the check runs for the
 providers listed there.
 
 The same code is the runtime's answer when a caller sends a refused key.

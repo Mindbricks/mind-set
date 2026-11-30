@@ -13,6 +13,68 @@ Support for the cart varies by compiler and target language; where this page say
 belongs to the contract it applies to every conforming compiler. See
 [the compiler specification](../../compiler/index.md).
 
+## Design brief
+
+Read this first. It is what you need to design a service with a cart before you read the rest of the page.
+
+### What attaches where
+
+| Piece | Where | What it does |
+|---|---|---|
+| Cart config | `services[*].shoppingCartConfig` | One block per service. `basicSettings.useShoppingCartFeature: true` is the on switch. |
+| Catalogue binding | `shoppingCartConfig.productCatalogSettings` | `useProductCatalog: true` with `productDataObject`, `lookupField` (`id` or `barcode`) and `productMappings`. The server then prices every line. |
+| Stock reservation | `shoppingCartConfig.reservationSettings` | Opt-in. Needs a catalogue-bound cart with a stock column mapped (`stockField`, or `capacityField` with `soldCountField`). |
+| Checkout | `shoppingCartConfig.checkoutSettings.orderCreationMode` | `local`, `remote` or `none`. See the decisions below. |
+| Promotions | `shoppingCartConfig.promotionSettings` | Campaigns and coupons. Only `dynamicPromotions` (the campaign store) prices a cart. |
+| Cart actions | an API's `actions.cartValidationActions`, `cartCheckoutActions`, `couponValidationActions` | For custom Business API workflows. |
+
+### What the pattern adds
+
+- **Data objects:** `cart` and `cartItem` (names follow `basicSettings.cartObjectName` and `itemObjectSuffix`), and `{cartObjectName}Campaign` when dynamic promotions are on. The cart is Redis-first and the `cart` / `cartItem` rows are a best-effort mirror.
+- **Router at `/{cartObjectName}`:** `getCart`, `addItem`, `updateItem`, `removeItem`, `clearCart`, `recalculate`, `checkout`, plus `redeemPoints` and the coupon routes when those features are on. `apiSettings.enabledRoutes` switches routes.
+- **Campaign admin routes:** `GET` / `POST /{cartObjectName}/campaigns` and `GET` / `PATCH` / `DELETE /{cartObjectName}/campaigns/:campaignId`.
+- **Checkout event:** `<cartObjectName>.checkoutCompleted` with `checkoutId`, on `<serviceCodename>-cart-checkout-completed` by default; an explicit `checkoutEventTopic` is project-scoped.
+- **Typed refusals:** for example `CHECKOUT_IN_PROGRESS`, `CART_ALREADY_CHECKED_OUT`, `CART_PRODUCT_NOT_FOUND`, `CART_CAPACITY_EXCEEDED`, `COUPON_NOT_ELIGIBLE`.
+
+### Design decisions
+
+- **Catalogue-bound or not.** A bound cart takes `unitPrice`, `vatRate`, category, brand and similar fields from the catalogue and ignores what the client sends. An unbound cart keeps client pricing. Bind the cart whenever a product object exists.
+- **`orderCreationMode`.** `local` creates the order in this service and needs `orderDataObjectName` (or an object flagged `isOrder`). `remote` publishes the event for an order service. It needs an order-creating Kafka consumer in the project, or `externalCheckoutConsumer: true` when the order service is outside it (`CART_CHECKOUT_TOPIC_NO_CONSUMER`). `none` only freezes the cart.
+- **Order object columns.** Add a unique `checkoutId` String column to the order object so an interrupted checkout can be reconciled without a second order.
+- **Guests.** `basicSettings.supportGuestCart` allows anonymous carts. Logging in starts a fresh cart. The guest basket is not merged.
+- **Money units.** `vatRate` is a percent at every public boundary (`20` means 20%). A bare `1` is one percent. With `catalogPricesIncludeVat: true` pricing is gross-first.
+- **Tenancy.** In a multi-tenant project the cart objects are tenant-level and the campaign store is platform-level and platform-operator-only. In a single-tenant project it is campaign-operator-only.
+- **Ownership.** Any get / list API on the cart needs `ownershipCheck: true` with `loginRequired: true`. Cart item reads, read actions and joins on the cart objects are operator-only. Never project cart rows into a DataView.
+
+### Interlocks
+
+- **Payment.** The cart calls no provider. `CartCheckoutAction` creates the order, then a `PaymentAction` on the order starts payment.
+- **Stock.** Without `reservationSettings` the cart checks no stock. Enforce capacity in the order flow, or use a ledger.
+- **Campaign store.** Do not author a coupon or usage-log object. A coupon is a campaign row with `requiresCoupon`.
+- **Hand-authored cart objects.** An authored cart object replaces the generated one and must keep `cartKey` and `ownerId` (and `sessionId` with guest carts).
+
+### Never hand-build
+
+- The `cart` / `cartItem` objects, the cart router, or the checkout claim and outcome query.
+- A coupon object, a campaign usage log, or a promotion engine.
+- Order-conversion plumbing: use `checkoutSettings`.
+- Cart lifecycle hooks in the blueprint. There is no hook list.
+
+### Read on when
+
+| When you... | Read |
+|---|---|
+| configure sections, the Redis cart or its DB mirror | [Config sections](#config-sections), [Redis is the cart; the DB rows are a mirror](#redis-is-the-cart-the-db-rows-are-a-mirror) |
+| bind a catalogue, set VAT or stock reservation | [Product catalogue binding](#product-catalogue-binding-the-server-prices-the-line), [Carts and capacity](#carts-and-capacity-opt-in-stock-reservation) |
+| design a multi-tenant cart | [The cart is tenant-level in a multi-tenant project](#the-cart-is-tenant-level-in-a-multi-tenant-project) |
+| wire checkout and payment | [Checkout settings](#checkout-settings), [Checkout is single-flight](#checkout-is-single-flight-the-claim-the-409-and-the-outcome-query), [Wiring to payment](#wiring-to-payment) |
+| build the client | [Cart-side REST routes](#cart-side-rest-routes), [Guest carts](#guest-carts-login-is-rotation-not-adoption) |
+| write actions in a workflow | [Actions](#actions) |
+| author campaigns and coupons | [Coupons and promotions](#coupons-and-promotions), [The campaign store is platform-operator-only](#the-campaign-store-is-platform-operator-only-in-a-multi-tenant-project) |
+| write any API or action that reads the cart | [Cart reads are owner-scoped](#cart-reads-are-owner-scoped), [The cart's lines and the other read doors](#the-carts-lines-and-the-other-read-doors) |
+| fix a validation error | the section of this page that names the code |
+| migrate an older blueprint | [Extension points](#extension-points) |
+
 ## Campaign cache identity
 
 The platform campaign catalog is isolated by resolved project, service,

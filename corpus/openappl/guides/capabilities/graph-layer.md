@@ -25,6 +25,69 @@ plane and a decentralized data plane.
 > restriction; the backend is Neo4j in every supported case. See
 > [the compiler specification](../../compiler/index.md).
 
+## Design brief
+
+Read this first. It tells you what to decide before you open the rest of the page.
+
+**What the pattern is.** A secondary Neo4j projection of relational data objects. The relational row stays authoritative. The graph is written fire-and-forget next to the Elasticsearch write and can be rebuilt. A Neo4j outage never fails a relational write by default. It is opt-in: a service with no graph surface gets no graph code.
+
+**Check before you start.**
+
+- Language: generated on Node.js, Python, Java, .NET and Go. Declaring graph features on a `rust` service is rejected.
+- Decide first whether you need a graph at all. A shallow, bounded hierarchy with no inheritance and no "explain" need is cheaper as a relational `WITH RECURSIVE` query ([When to use it](#when-to-use-it)).
+
+**What attaches where**
+
+| You declare | At this path | It produces |
+| --- | --- | --- |
+| Connection | `projectSettings.graphProvidersSettings.graphProviders[]` (`name`, `provider: "neo4j"`, `configuration`) | `GRAPH_<NAME>_*` env vars; `name` is the id every projection, edge and query refers to |
+| Node projection | `dataObjects[].objectSettings.graphProjection` (`provider`, `labels`, `identity`, `projectedProperties`, `filterableProperties`) | idempotent `MERGE` on every write, `DETACH DELETE` on hard delete, key constraint and filter indexes |
+| Edge from an FK | the relation property's `graphEdge` (`relationshipType`, `direction`, `edgeProperties`) | an edge upserted with the owning row |
+| Edge from a join or grant object | `objectSettings.graphProjection.projectsAsEdge` (`relationshipType`, `from`, `to`, `edgeProperties`) | one relationship per row; a projection is node-shaped or edge-shaped, never both |
+| Graph-only edge | `service.graphLayer.edges[]` | an edge with no FK and no join object |
+| Query | `service.graphLayer.queries[]` (`name`, `provider`, `type`, `spec`) | `runGraphQuery_<name>`, `runGraphQueryResult_<name>`, and the dispatchers `runNamedGraphQuery` / `runNamedGraphQueryResult` |
+| Authorization graph | `service.graphLayer.resources[]` (`HierarchicalResourceGraph`) | node projections, edges and three permission queries from one block |
+| Inline traversal in an API | a `GraphQueryAction` in a business API workflow | `{ records, total, ok, status }` on its context property |
+
+**Decisions that change the design**
+
+- **Properties or edges.** Project only the selective filter set as node properties (status, category, createdAt, tenantId). Anything with hierarchy or multi-membership is a node plus an edge. Access paths are edges. Never project large text or blobs: the graph returns ids and the caller hydrates from the database.
+- **Which query archetype.** Eleven `GraphQuery` types: `reachableNodes`, `effectivePermission`, `permissionExplain`, `ancestors`, `descendants`, `shortestPath`, `neighborhood`, `recommendation`, `custom`, `scopedRolePermission`, `scopedRoleExplain`. Use `permissionExplain` when the answer must say why. Use `scopedRolePermission` / `scopedRoleExplain`, not `effectivePermission`, when a role sits on a membership edge and the nearest scope must win. Use `custom` Cypher only when no archetype fits.
+- **Allow-only or deny-aware.** `HierarchicalResourceGraph` emits typed queries when `denyOverridesAllow` is false and `custom` Cypher queries when it is true.
+- **A graph-backed permission decision must read `ok` before `records`.** `ok: false` is an outage, not a deny. Alert on `graph_projection_dropped_total` when the graph backs authorization. `GRAPH_STRICT_PROJECTION=true` makes a missed graph write fail the request, after the relational write has committed.
+
+**Interlocks and tenant scope**
+
+- Every archetype except `shortestPath` and `custom` injects a tenant predicate. `tenantId` is projected for tenant-level objects. A caller that binds no tenant sees only untenanted nodes.
+- Keep `identity: "id"` on any object an edge points at, or the edge hangs off a second property-less stub node.
+- An edge object must keep soft delete (`useSoftDelete: false` is refused). A soft delete removes the relationship unless `isActive` is one of its `edgeProperties`; then the relationship stays with `isActive: false` and revokes a scoped role only when the spec sets `activeProperty: "isActive"`.
+- An object moderated with `objectModeration` in `mode: onPlace` cannot also carry a `graphProjection`. Use `mode: staged` or drop the projection.
+- With two or more graph providers, every `graphProjection` must name its `provider`.
+- Heavy scoring or learned recommendation belongs to the compute layer; `graphIO` on a `ComputeJob` is the meeting point ([Graph + compute](#graph-compute-the-meeting-point)).
+
+**Never hand-build**
+
+- The Neo4j write path, projection retries and removal on delete.
+- Constraints and indexes: schema reconciliation creates them idempotently at startup.
+- The Cypher for any archetype, including the deny and inheritance logic of `HierarchicalResourceGraph`.
+- The per-query runner functions and the dispatchers.
+- A reconcile or backfill job does not exist yet, and Neo4j as primary store is not offered.
+
+**Read on when**
+
+| When you... | Read |
+| --- | --- |
+| weigh whether a graph is worth it | [Why a graph at all](#why-a-graph-at-all), [When to use it](#when-to-use-it) |
+| need failure, ordering and strict-projection behaviour | [The mental model](#the-mental-model-a-projection-never-a-second-source-of-truth) |
+| choose what to project | [Properties vs edges](#the-central-modeling-decision-properties-vs-edges) |
+| configure the provider and env vars | [Configuring a provider](#configuring-a-provider) |
+| project nodes and edges | [Projecting a node](#projecting-a-node), [The three edge origins](#the-three-edge-origins) |
+| write queries or an inline action | [Querying the graph](#querying-the-graph) |
+| model roles with scope precedence, deny and tenant roots | [Roles over the graph](#roles-over-the-graph-scopedrolepermission) |
+| build document-style authorization | [`HierarchicalResourceGraph`](#hierarchicalresourcegraph-the-flagship) |
+| operate and debug the schema and drivers | [Control plane vs data plane](#control-plane-vs-data-plane) |
+| plan around what is not shipped | [What the layer provides vs the roadmap](#what-the-layer-provides-vs-whats-on-the-roadmap) |
+
 ## Why a graph at all
 
 Whenever an answer depends on traversing relationships of *unbounded or deep depth*, and

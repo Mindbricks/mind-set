@@ -3,6 +3,38 @@
 The package follows semantic versioning. Each release names the OpenAPPL version of its
 corpus (`openappl.version` in `package.json`).
 
+## 0.4.0
+
+- **The core-rules card.** `guides/core-rules.md` states the rules every skill applies (no invented
+  property, one value source, ownership from the session, secrets as references, MScript as one
+  expression, the derived surface, validation and coverage, the warnings ledger, sizing the work,
+  ...) as 22 one-line rules with an id `CR<n>`, each linking the passage that explains it. The
+  same rule was restated in up to twenty files an agent read on one run; now it is read once.
+- **The skills are on a diet.** The four `SKILL.md` files keep what the skill is for, the order of
+  the steps, the documents it loads and when it is done; a rule appears only as its id (`CR4`,
+  `BA6.3`). Each skill reads the core-rules card first, then its procedure card, and opens a
+  detail page on demand, once per run. Each skill is now about 1k to 1.2k tokens instead of 1.4k
+  to 3.1k.
+- **Spec briefs.** Next to every pattern page `openappl/spec/<Pattern>.md` the corpus ships
+  `openappl/spec/<Pattern>.brief.md`: the pattern's first sentence and its properties as name,
+  type, required, default, allowed values and one sentence each, with the rule codes and no
+  examples. The authoring loop reads the brief and opens the full page only when a property's
+  behaviour is unclear or a validator code was answered.
+- **More cards** (#9737). `procedures/interview.md` (it also carries the playbook's rules, ids
+  `IV` and `IP`; `procedures/design/interview-playbook.md` is now a pointer to it), the module
+  procedures `auth-blueprint.md`, `notifications-blueprint.md`, `bff-blueprint.md`,
+  `agent-hub-blueprint.md`, the howtos `howto-payment-flow.md` and `howto-subscription.md`, and
+  the guides `review.md`, `contract.md`, `project-settings.md` and `delivery.md` keep their names
+  and now hold the steps and every rule as an id with one line; the full text of each section
+  moved word for word to a page in the folder of the same name (`procedures/interview/`,
+  `procedures/design/interview-playbook/`, `guides/review/`, ...). The design skill's mandatory
+  reading drops from about 17k to 3k tokens, the review set (review, the derived surface,
+  delivery) from about 18k to 5k. `openappl/compiler/12-derived-surface.md` opens with an
+  "At a glance" table: each pattern or setting and the routes, tables, topics and library
+  surface it adds, with the section that specifies it.
+- No document was removed or shortened; the skills route to the cards first and every page they
+  named before is still named.
+
 ## 0.3.0
 
 - The corpus is OpenAPPL 1.106.0 (0.2.4 shipped 1.105.0): `mindset validate` accepts

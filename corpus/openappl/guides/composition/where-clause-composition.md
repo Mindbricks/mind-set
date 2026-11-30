@@ -73,15 +73,18 @@ order:
 2. explicit `selectBy`;
 3. inferred `selectBy` from non-id `:` segments in the route path;
 4. the standard `:{objectName}Id` (or `:id`) URL parameter;
-5. **latest-record fallback** — when none apply, the pipeline sets
-   `fullWhereClause = "{}"` and the single-record fetcher returns the
-   most recent record (ordered by `createdAt DESC`).
+5. **no address** - when none apply, the clause addresses no row. The
+   generated service does NOT fall back to "the most recent record": a
+   `get` answers no record (an empty result, the object name `null`), and
+   an `update` or `delete` refuses the call with a 500 ("cannot identify a
+   target"). A fixed `fullWhereClause: "{}"` on an id-less `update` or
+   `delete` is the validation error `UPDATE_DELETE_WHERE_CLAUSE_UNADDRESSED`.
 
-The fallback intentionally supports current-context endpoints
-(`GET /snapshots/latest`, `DELETE /drafts/current`). When it triggers
-automatically, `validate` emits a `LATEST_RECORD_FALLBACK` warning so
-you can confirm intent. Set `fullWhereClause: "{}"` explicitly to
-declare latest-record semantics and silence the warning.
+For a current-context endpoint (`GET /snapshots/latest`,
+`DELETE /drafts/current`) address the row yourself: a `fullWhereClause` on
+a unique constant column, a `selectBy`, or an action at
+`afterBuildWhereClause` or earlier that binds the row id
+(`this.<objectName>Id`) before the instance fetch.
 
 ## Worked example — selectBy route + scoped additional clauses
 
