@@ -30,6 +30,8 @@ is not on the `PATH`, run `npx @mindbricks/mind-set <command>`.
 3. **Derive the API contract** of each API you touch (`contract.md`,
    `{{CORPUS}}/openappl/compiler/05-business-apis.md`): method, path, parameters and where each is
    read, login and roles, envelope, paging, error body.
+   Start pattern lookups at `{{CORPUS}}/openappl/spec/<Pattern>.brief.md` and follow the full-page
+   link for unclear behaviour or validator code details.
 4. **Add the derived surface** of each high-level pattern
    (`{{CORPUS}}/openappl/compiler/12-derived-surface.md`, CR7).
 5. **Derive the events**: topic, envelope, delivery (at least once, duplicates, no ordering).
@@ -42,8 +44,8 @@ is not on the `PATH`, run `npx @mindbricks/mind-set <command>`.
    - Tests: assert the contract (status, envelope, error code, event), true for any conformant
      compiler.
    - Library functions and edge controllers are blueprint content: draft here with the portable
-     surface (`LIB`, `API`, chapter 12.4) after reading `{{CORPUS}}/openappl/spec/ServiceLibrary.md`
-     and `{{CORPUS}}/openappl/spec/EdgeController.md`, then apply with openappl-blueprint-authoring.
+     surface (`LIB`, `API`, chapter 12.4) after consulting `{{CORPUS}}/openappl/spec/ServiceLibrary.brief.md`
+     and `{{CORPUS}}/openappl/spec/EdgeController.brief.md`, then apply with openappl-blueprint-authoring.
 8. **Recheck on change**: re-derive, update the contract file, then the code.
 
 ## Done when

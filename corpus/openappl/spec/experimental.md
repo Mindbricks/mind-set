@@ -14,6 +14,10 @@ The marker in the schema:
 
 At the top level it marks the whole pattern; inside a pattern, `"__<property>.experimental"` marks one property. A property of a stable pattern whose type is an experimental pattern is marked itself.
 
-## In this version
+## Experimental properties
 
-No pattern and no property of this schema version is experimental. Every element on the [pattern reference](./all-patterns.md) is stable.
+Properties of stable patterns.
+
+| Pattern | Property | Since | Note |
+| --- | --- | --- | --- |
+| [ValidationAction](./ValidationAction.md) | `errorCode` | `1.107.0` | The first typed refusal code of a validation. The field may be renamed or folded into a multi-finding validation pattern before the next major release, and only the nodejs target emits it so far. |

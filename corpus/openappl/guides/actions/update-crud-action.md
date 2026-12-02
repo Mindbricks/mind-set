@@ -64,6 +64,23 @@ After an order ships, stamp `fulfilled = true` on every line item:
 }
 ```
 
+## Appending to an array column
+
+A step that adds to an array column (tags, member ids, a list of item ids) puts the mutation operator in the `dataValue`, `$add` or `$addIf`, and does not read the row first. The operator resolves against the row's value at write time, and the write is a compare-and-swap that re-resolves when another writer got in between, so two concurrent appends both land. A `FetchObjectAction` that reads the array followed by an `UpdateCrudAction` that writes `Array.from(new Set([...old, ...new]))` back computes the new list from a read that can already be stale, and the later write silently drops the other caller's append.
+
+`$add` appends every operand value and allows duplicates; `$addIf` appends only the values not already present (the set-style append the read-then-write form was after). A null column counts as an empty list. The operators, their order and the limits are in [Array mutation in MScript](../mscript/array-mutation.md).
+
+```json
+{
+  "name": "recordEvidence",
+  "childObject": "ReplenishmentTask",
+  "whereClause": { "js": "({ id: this.taskId })" },
+  "dataClause": [
+    { "dataProperty": "evidenceIds", "dataValue": { "js": "({ $addIf: this.newEvidenceIds })" } }
+  ]
+}
+```
+
 ## Errors
 
 - `whereClause` resolves to an empty match set: a no-op (zero rows updated) under the default `onNoRows: "ignore"`. The action still returns the empty result. It also logs one `info` line `ActionMatchedNoRows` (`requestId`, `action`, `object`, `operation: "update"`, `reason: "no-rows-matched"`); `info` is the service's default log level, so the service log shows it. Set `onNoRows: "throwError"` when zero matches should surface as an error; a `condition` cannot do this, because it is a pre-run gate that never observes the post-hoc empty match.

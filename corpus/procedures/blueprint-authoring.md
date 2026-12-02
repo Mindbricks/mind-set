@@ -62,8 +62,9 @@ is two lanes, and no single write is above about 20k output tokens
 - **BA1.2 Spec.** `design/service-spec-<serviceName>.md`.
 - **BA1.3 Current state.** Read `services/<serviceName>` in `blueprint.json`; plan
   against what is there (absent, skeleton, half-built).
-- **BA1.4 Ontology.** Read the page of each class you create once per run, and batch the
-  sub-patterns you populate; `DataMapItem` is `{ name, value }`.
+- **BA1.4 Ontology.** Read `openappl/spec/<Pattern>.brief.md` for each class once per run, and batch
+  the sub-patterns you populate. Open the full page for unclear behaviour or validator code details;
+  `DataMapItem` is `{ name, value }`.
 - **BA1.5 MScript.** Read the syntax guide, query reference and cookbook once.
 - **BA1.6 Style anchors.** Match the route casing of an existing service.
 - **BA1.7 Library work.** Read the generated db helper names (data-layer chapter) and the
@@ -120,6 +121,8 @@ is two lanes, and no single write is above about 20k output tokens
   (`SUPERADMIN_PASSWORD_MISSING`).
 - **BA4.8 Deactivating things**: omission never deactivates; an explicit `null`.
 - **BA4.9 Exact section names**: an invented one is silently ignored.
+- **BA4.10 Omit default-equal values**: an omitted property means its default; write
+  what differs. Sections are not properties: an omitted section stays absent.
 
 ### 5. API shape: [`05-api-shape.md`](blueprint-authoring/05-api-shape.md)
 
@@ -133,7 +136,7 @@ is two lanes, and no single write is above about 20k output tokens
 - **BA5.4 `listOptions`** needs `queryCache`; a `SortByItem` is `{ name, property, order }`.
 - **BA5.5 Routes are explicit**: flat `routePath`, method from `crudType`, no double `/v1`.
 - **BA5.6 Single-record selector**: a clause that addresses no row is refused on update
-  and delete and finds nothing on get.
+  and delete (`UPDATE_DELETE_WHERE_CLAUSE_UNADDRESSED`) and finds nothing on get.
 - **BA5.7 Where-clause keys are columns** (`MSCRIPT_MQUERY_UNKNOWN_COLUMN`): check them first.
 - **BA5.8 The cart campaign store** is platform-operator-only, reads included
   (`CART_CAMPAIGN_*`).
@@ -168,6 +171,8 @@ is two lanes, and no single write is above about 20k output tokens
 - **BA7.13 Topic slots**: produce bare, consume the wire topic.
 - **BA7.14 Whose state a validation guards**: role, current row, or a fetched parent.
 - **BA7.15 Internal-call-only APIs** use `throw404`.
+- **BA7.16 Array appends** use `$add` / `$addIf` in the `UpdateCrudAction`, never read-then-write.
+- **BA7.17 `FetchObjectAction.properties`** lists only the fields the API reads afterwards.
 
 ### 8. Library functions: [`08-library-functions.md`](blueprint-authoring/08-library-functions.md)
 

@@ -177,3 +177,22 @@ design.
 **Internal-call-only APIs cannot use `onNotFound: complete`**
 (`API_ONNOTFOUND_TRANSPORT_UNSUPPORTED`) — use `throw404` and let the
 caller's failure log carry the miss.
+
+**An array append is an `$add` / `$addIf`, not a read then a write.** An
+`UpdateCrudAction` that adds to an array column puts the operator in the
+`dataValue`: `{ "dataProperty": "evidenceIds", "dataValue": { "js": "({ $addIf:
+this.newEvidenceIds })" } }`. The operator resolves against the row's current
+value inside the write (a compare-and-swap that re-resolves when another writer
+got in between), so two concurrent appends both land. Do not fetch the array and
+write `Array.from(new Set([...old, ...new]))` back: that list is computed from a
+read that can be stale, and the later write drops the other caller's append.
+`$add` allows duplicates, `$addIf` appends only what is not already there. The
+guide is `mscript/array-mutation`.
+
+**A `FetchObjectAction` `properties` list names only the fields the API reads
+afterwards.** Not the data object's whole field list, and not the same long
+list pasted into a second fetch of the row: `"properties": ["id", "status",
+"storeId", "sku", "quantity"]`. The list narrows the row after the read (the
+read still loads the whole row), so it shrinks the context and the response, not
+the query; each name is a top-level property (a dotted path matches nothing).
+Omit it when the API needs the full row.

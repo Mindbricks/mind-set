@@ -19,7 +19,7 @@ milestone: recovery is per-action, not per-workflow.
 
 | Source | Action class(es) | Default status |
 |---|---|---|
-| Validation failure | `validationActions`, `cartValidationActions`, `couponValidationActions` | `400` (per `errorStatus`, also accepts 401/403/404/409/422/429/500/503; `503` answers `SERVICE_UNAVAILABLE` with the authored message, a designer-authored `500` is genericized). |
+| Validation failure | `validationActions`, `cartValidationActions`, `couponValidationActions` | `400` (per `errorStatus`, also accepts 401/403/404/409/422/429/500/503; `503` answers `SERVICE_UNAVAILABLE` with the authored message, a designer-authored `500` is genericized). The `errorCode` is the status default unless a `ValidationAction` sets its own [`errorCode`](../actions/validation-action.md) (experimental since 1.107.0); never write the code into the message. |
 | Permission denied | `permissionCheckActions`, `objectPermissionActions`, `membershipCheckActions` | `403`. |
 | Missing record | `fetchObjectActions` with `isRequired: true`, `update` / `delete` instance not found | `404`. |
 | Zero-row update / delete action | `updateCrudActions`, `deleteCrudActions` that declare `onNoRows: "throwError"` | `404`, `errorCode: ACTION_NO_ROWS_MATCHED`. The default `onNoRows: "ignore"` raises nothing. |

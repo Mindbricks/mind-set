@@ -16,9 +16,11 @@ One of the four role lists of a bucket (`readCheckRoles`, `readAbsoluteRoles`, `
 `roleItems` or a `customRoleLookups` name. An undefined role admits no matching session. It applies to
 database, remote and native buckets. See [Bucket providers](../../providers/bucket.md).
 
-It is a **warning** per undefined name. It becomes an **error** when the access mode is `roles`, every
-name of the check list is undefined and the absolute list names no defined role: the bucket then
-admits no defined-role session at all. A membership access level is not a session role.
+It is a **warning** per undefined name. It becomes an **error** on the check list when the access mode
+is `roles` and every name of that check list is undefined: the check list then admits no defined-role
+session at all, whatever the absolute list names (an absolute bypass does not make the check list
+work). Undefined names in an absolute list, and a check list that mixes defined and undefined names,
+stay warnings. A membership access level is not a session role.
 
 ## How to fix
 
@@ -27,7 +29,8 @@ admits no defined-role session at all. A membership access level is not a sessio
 
 ## When it may stay
 
-When the validation runs on a **fragment** of one service: the roles are declared by the authentication
+Never as an error: an error is not declinable. As a warning, when the validation runs on a
+**fragment** of one service: the roles are declared by the authentication
 chapter, which the fragment does not carry, so every role looks undefined. A validator that knows it
 judges a fragment may answer the code as not checked instead; giving it the project's settings and
 authentication with the fragment judges the roles again. Otherwise validate the whole

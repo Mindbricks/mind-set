@@ -3,6 +3,18 @@
 The package follows semantic versioning. Each release names the OpenAPPL version of its
 corpus (`openappl.version` in `package.json`).
 
+## 0.5.0
+
+- The corpus is OpenAPPL 1.107.0 (0.4.0 shipped 1.106.0): `ValidationAction.errorCode` and the
+  pattern pages of that version.
+- **Write only what differs from the default.** An omitted property means its default; the
+  compiler fills it in one step before validation and the build. The authoring skill's edit
+  step now says so and points at BA4.10 (`procedures/blueprint-authoring/04-write-order.md`),
+  which lists the presence-judged keys that are never filled in and must be written when meant
+  (authorization fields, `isRequired`, `useSoftDelete`, provider brands, capability flags, ...).
+  A section is not a property: an omitted section stays absent. The default of each property is
+  the default column of its spec brief, and `mindset validate` accepts the omission.
+
 ## 0.4.0
 
 - **The core-rules card.** `guides/core-rules.md` states the rules every skill applies (no invented

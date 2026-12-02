@@ -28,10 +28,7 @@ a cited line is the whole rule. When `mindset` is not on the `PATH`, run
    `notifications-blueprint.md`, `agent-hub-blueprint.md`, `howto-payment-flow.md` (payments),
    `howto-subscription.md` (plans), the other `howto-*.md`; a domain service uses the card.
 6. Inputs: `design/blueprint-plan.md` and `design/service-spec-*.md`, else the user's request
-   (CR18, CR20). One service at a time from the plan and its spec, a fresh context per service,
-   dependencies first. Above about five services, use the lane method (`delivery.md` section 2); a
-   service over about 40 KB or about 30 APIs is two lanes. No single write (a generator file, a
-   fragment) is above about 20k output tokens.
+   (CR18, CR20). Author in dependency order (CR21, `delivery.md` section 2).
 7. A new project starts from the closest of `{{CORPUS}}/examples/` (`todo.json`, `blog.json`,
    `shop.json`).
 
@@ -44,8 +41,11 @@ In the order of `blueprint-authoring/04-write-order.md`:
    Open the full `{{CORPUS}}/openappl/spec/<Pattern>.md` only when a property's behaviour is
    unclear or a validator code was answered. Schema: `{{CORPUS}}/openappl.json` (CR1).
 2. **Write the smallest edit** at its JSON path (CR2, CR3, BA6.1 to BA6.6 in
-   `blueprint-authoring/06-value-sources.md`). A rule on a built-in auth user API is an
-   `authentication.builtInApiChecks` entry, never a custom API of that name.
+   `blueprint-authoring/06-value-sources.md`). Write a property only when it differs from the
+   brief's default or is presence-judged (BA4.10 in `blueprint-authoring/04-write-order.md`
+   lists those keys); an omitted property means its default, an omitted section stays absent.
+   A rule on a built-in auth user API is an `authentication.builtInApiChecks` entry, never a
+   custom API of that name.
 3. **Validate**: `mindset validate <blueprint-file>` (`{{CORPUS}}/guides/validate.md`, CR11). In a
    lane with per-service source files, the assembly script runs it and prints one line.
 4. **Check the effect** in `{{CORPUS}}/openappl/compiler/12-derived-surface.md` (CR7).

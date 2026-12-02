@@ -67,7 +67,9 @@ clause, which addresses no row. For any non-trivial selection write
 `fullWhereClause` explicitly. A clause that addresses no row (`"{}"`, or only
 the tenant / soft-delete scope) is NOT a singleton idiom: an `update` or
 `delete` refuses it with a 500 ("cannot identify a target"), and a `get`
-answers no record. For a singleton, address the row: a `fullWhereClause` on a
+answers no record. On an id-less `update` or `delete` a fixed literal clause
+of that kind is already the validation error
+`UPDATE_DELETE_WHERE_CLAUSE_UNADDRESSED`. For a singleton, address the row: a `fullWhereClause` on a
 unique constant column (`{ "js": "({ noticeKey: 'site' })" }`), a `selectBy`,
 the id route segment, or an action at `afterBuildWhereClause` or earlier that
 binds `this.<objectName>Id` before the instance fetch.

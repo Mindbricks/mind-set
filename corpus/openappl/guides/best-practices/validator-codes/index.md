@@ -27,6 +27,7 @@ decision.
 | [`COMPOSITE_INDEX_NULLABLE_MEMBER`](composite-index-nullable-member.md) | warning | a composite index with an upsert or reject policy includes a member that may be NULL |
 | [`CRUD_DELETE_ROUTE_ABSENT`](crud-delete-route-absent.md) | warning | a data object has create, update and read APIs but no way to retire a row |
 | [`CUSTOM_VARIABLE_SECRET_SHAPED_PLAIN`](custom-variable-secret-shaped-plain.md) | warning | a custom variable has a secret-shaped name but says secret: false |
+| [`EXPERIMENTAL_ELEMENT_IN_USE`](experimental-element-in-use.md) | warning | the blueprint uses an experimental pattern or property |
 | [`INTERNAL_API_NOT_FOUND`](internal-api-not-found.md) | error | a script calls API.<name> but the service has no BusinessApi of that name |
 | [`INTERNAL_CALL_HOOK_FIRED_AT_DEPTH_1`](internal-call-hook-fired-at-depth-1.md) | warning | a lifecycle hook calls API.<name> on a trigger that can fire at call depth 1 |
 | [`JOINT_SOURCE_SERVICE_NOT_FOUND`](joint-source-service-not-found.md) | error | a join source names a service that does not exist in the project |
@@ -54,5 +55,6 @@ decision.
 | [`TARGET_OBJECT_NOT_FOUND`](target-object-not-found.md) | error | a fetch action targets a data object that does not exist |
 | [`UNDEFINED_BUCKET_GATE_ROLE`](undefined-bucket-gate-role.md) | warning | a bucket authorization role list names a role that is not defined |
 | [`UPDATE_DELETE_WHERE_CLAUSE_UNADDRESSED`](update-delete-where-clause-unaddressed.md) | error | an id-less update or delete whose fullWhereClause names no row |
+| [`VALIDATION_ERROR_CODE_INVALID`](validation-error-code-invalid.md) | error | a validation action's errorCode is not an UPPER_SNAKE code of at most 64 characters |
 
 Related: [Rules the validator enforces](../validator-rules.md).

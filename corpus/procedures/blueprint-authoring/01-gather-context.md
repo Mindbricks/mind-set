@@ -17,9 +17,9 @@ name the other section pages of this folder (`0N-*.md`).
   read the subtree
   at `services/<serviceName>` — the service may be absent, a default skeleton,
   or half-built from an earlier session. Plan against what is actually there.
-- **Ontology:** read the pattern page `openappl/spec/<Pattern>.md` and the
-  pattern's entry in `openappl.json` for a class you are about to create or a
-  populated path you are about to change. Read each class ONCE
+- **Ontology:** for a class you are about to create or change, start at
+  `openappl/spec/<Pattern>.brief.md` and use `openappl.json` for exact schema details. Follow the
+  link to the full page for unclear behaviour or validator code details. Read each class ONCE
   per run and reuse it. Root docs do NOT expand referenced types: batch the
   sub-patterns you will populate —
   - DataObject family: `ObjectSettings`, `ObjectBasicSettings`,

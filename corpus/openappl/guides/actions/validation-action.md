@@ -24,6 +24,7 @@ title: ValidationAction
 | `validationScript` | `MScript` | ✓ | Expression returning a boolean. Compared against `shouldBeTrue` to decide pass/fail. |
 | `errorMessage` | `String` |   | Message returned to the client on failure when `checkType: liveCheck`. Keep it actionable: "Your plan does not allow creating more projects." rather than "Validation failed." |
 | `errorMessageScript` | `MScript` |   | Optional. Computes the refusal message; evaluated only when the check FAILS, in the same context as `validationScript`. A non-empty string result replaces `errorMessage`; any other result (null, an empty string) or a script that throws answers `errorMessage`. String results only. The status stays `errorStatus`. No effect with `storedCheck`, nor with `errorStatus` `500` / `503` (a 5xx answer never carries a computed message; a 503 keeps the static `errorMessage`): an `INERT_OPTION` warning. |
+| `errorCode` | `String` |   | Optional. The machine code of the refusal, sent in the `errorCode` member of the error body instead of the default code of `errorStatus`, so a client can branch on the reason without parsing the message. UPPER_SNAKE (`^[A-Z][A-Z0-9_]*$`), at most 64 characters, e.g. `OUT_OF_DATA_SCOPE`. Invalid: `VALIDATION_ERROR_CODE_INVALID` (error). No effect with `storedCheck`: an `INERT_OPTION` warning. [Experimental](../../spec/experimental.md) since 1.107.0. |
 | `errorStatus` | `ErrorStatus` |   | HTTP status code to return on failure (`liveCheck` only). One of `400`, `401`, `403`, `404`, `409`, `422`, `429`, `500`, `503`. Default `400`. See guidance below. |
 
 Plus the [`BusinessApiAction`](../../spec/BusinessApiAction.md) base properties.
@@ -49,7 +50,7 @@ There is no `402`: a payment-required refusal is `422`.
 The runtime evaluates `validationScript` against the current context and compares the result to `shouldBeTrue`:
 
 - Pass: `validationScript` matches `shouldBeTrue`. Execution continues.
-- Fail with `liveCheck`: the API throws an error with `errorStatus` and `errorMessage`. Subsequent actions do not run.
+- Fail with `liveCheck`: the API throws an error with `errorStatus`, `errorMessage` and, when set, `errorCode`. Subsequent actions do not run.
 - Fail with `storedCheck`: the boolean is written to `this.<contextPropertyName>` (or the action's default slot). Execution continues, and downstream actions can combine multiple stored checks.
 
 **One refusal, every reason.** When one rule has several reasons to refuse, compute the message instead of writing one check per reason:
@@ -66,6 +67,29 @@ The runtime evaluates `validationScript` against the current context and compare
 ```
 
 The script runs only on the failure path, so it may assume the check failed; it never runs on a passing call.
+
+**A code the client can branch on.** The machine code of a refusal belongs in `errorCode`, not in the message text (`"NOT_A_PICK_FACE: the location is not a pick face"` makes every client parse the sentence). The status and the message stay as authored:
+
+```json
+{
+  "name": "checkIntegrationAdminOwnerScope",
+  "description": "An integration admin acts only on the stock owners in its scope.",
+  "validationScript": { "js": "LIB.rowInScope(this.session, { stockOwnerId: this.stockOwnerId }, null, 'stockOwnerId')" },
+  "condition": { "js": "!LIB.isTenantWide(this.session) && this.stockOwnerId != null" },
+  "shouldBeTrue": true,
+  "errorStatus": "403",
+  "errorMessage": "this stock owner is outside your scope",
+  "errorCode": "OUT_OF_DATA_SCOPE"
+}
+```
+
+On failure the client gets the usual problem body with the authored code in place of the status default (`FORBIDDEN` here):
+
+```json
+{ "type": "about:blank", "title": "Forbidden", "status": 403, "detail": "this stock owner is outside your scope", "errorCode": "OUT_OF_DATA_SCOPE" }
+```
+
+The code is the same on every transport whose error answer carries an `errorCode`. It must be UPPER_SNAKE (`^[A-Z][A-Z0-9_]*$`) and at most 64 characters, otherwise the validator reports `VALIDATION_ERROR_CODE_INVALID`. Unset, the refusal keeps the default code of its status (`BAD_REQUEST`, `FORBIDDEN`, `CONFLICT`, `VALIDATION_ERROR`, ...). With `errorStatus` `503` the code replaces `SERVICE_UNAVAILABLE`; with `500` the body stays generic and only the code is kept. `retryable: true` is a property of the code, not of the status: a `429` or `503` refusal carries it under its default code (`TOO_MANY_REQUESTS`, `SERVICE_UNAVAILABLE`), and an authored code replaces that code, so the body no longer says `retryable`. Leave `errorCode` unset on a `429` / `503` check whose callers back off on `retryable`. A `storedCheck` refuses nothing, so the code has no effect there. `errorCode` is [experimental](../../spec/experimental.md) since schema 1.107.0: it may change before the next major release, and a compiler that does not support it refuses the blueprint with `EXPERIMENTAL_NOT_SUPPORTED`. Set it only where the guide you follow asks for it.
 
 ## Example
 

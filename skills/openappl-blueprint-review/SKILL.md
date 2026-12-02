@@ -27,8 +27,9 @@ The corpus is at `{{CORPUS}}`. Read `{{CORPUS}}/guides/core-rules.md` fully once
 4. **Map the blueprint**: services, data objects (owner, tenant scope, soft delete, relations),
    APIs (`crudType`, `loginRequired`, `ownershipCheck`, roles, clauses), and what each high-level
    pattern lowers to (`{{CORPUS}}/openappl/compiler/12-derived-surface.md`, CR7).
-5. **Walk the checklist** over every element; for any option you are unsure of, read
-   `{{CORPUS}}/openappl/spec/<Pattern>.md`, never judge from the name.
+5. **Walk the checklist** over every element. Start each pattern lookup at
+   `{{CORPUS}}/openappl/spec/<Pattern>.brief.md`. Follow its full-page link when a property's
+   behaviour is unclear or you need the detail for a validator code.
 6. **Whole-project pass**: items 11 and 12 of `review.md`, with `{{CORPUS}}/guides/delivery.md`.
 7. **Brief pass** (lanes from an orchestrator's brief): every project fact the brief states
    cites the corpus page and section it comes from, and agrees with it. A contradicted fact is a

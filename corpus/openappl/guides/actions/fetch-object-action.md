@@ -12,7 +12,7 @@ This is the canonical read action: most workflows include at least one `FetchObj
 
 - Load a parent / sibling row by id (or another unique key) before validation, response shaping, or downstream writes.
 - Enforce existence: combine `isArray: false` + `isRequired: true` to short-circuit the API with a 404 when the row is missing.
-- Pull a small projection (`properties` array) on a hot path to avoid hydrating large rows.
+- Pull a small projection (`properties` array) on a hot path to keep a large row out of the context and the response (the read itself still loads the whole row).
 - For elastic / keyword queries use [`SearchObjectAction`](./search-object-action.md). For raw aggregations use [`FetchFromElasticAction`](./fetch-from-elastic-action.md). For in-memory joins between already-fetched arrays use [`CollateListsAction`](./collate-lists-action.md). For walking up a parent chain use [`FetchParentAction`](./fetch-parent-action.md).
 
 ## Configuration
@@ -25,7 +25,7 @@ Inherits the common fields from [`BusinessApiAction`](../../spec/BusinessApiActi
 | `matchValue` | `MScript` | no | Expression yielding the key value to match against `localKey`. |
 | `localKey` | `PropRefer` | no | The target object's property to match against. Must be unique / indexed. There is no default: the match term is emitted only when BOTH `matchValue` and `localKey` are set, and authoring `matchValue` without `localKey` is rejected by validation (`FETCH_MATCH_VALUE_WITHOUT_LOCAL_KEY`). "Authored" means a language source carries something: an absent slot, `null` and the untouched multilanguage envelope an editor scaffolds (`{ "js": null, "java": null, ... }`) all count as EMPTY, so an untouched section is never rejected. |
 | `whereClause` | `MScript` | no | Advanced query. When provided, it is merged with the `matchValue` + `localKey` form (if both are set, the key equality is added to the where-clause query). |
-| `properties` | `PropRefer[]` | no | Subset of fields to return. Empty / omitted means all fields. Dot notation supported for nested fields. |
+| `properties` | `PropRefer[]` | no | Subset of fields to return. Empty / omitted means all fields. Name only the fields the API reads afterwards (see [Projecting only what the API reads](#projecting-only-what-the-api-reads)). Each name is a top-level property of the row: the projection copies `row[name]`, so a dotted path such as `address.city` matches nothing and is dropped. |
 | `isArray` | `Boolean` | no | When true, return a list. When false (default), return a single object. |
 | `isRequired` | `Boolean` | no | When true and `isArray: false`, a null result throws a 404. Honours `onActionError`: set it to `completeApi` to suppress the abort. |
 | `notFoundMessage` | `String` | no | The message of the 404 a required single fetch answers when it finds nothing (`Patient profile not found` instead of `<targetObject> not found`). A plain string, not MScript; unset keeps the generated message. Read only with `isRequired: true` and `isArray: false` (an `INERT_OPTION` warning otherwise). |
@@ -100,6 +100,23 @@ A miss surfaces as a 404 to the client.
 ```
 
 Only the four named fields are returned: useful for list views that don't need the full row.
+
+## Projecting only what the API reads
+
+List in `properties` only the fields the API reads afterwards (a later action, a validation, the response). Leave out every other column, and do not paste the data object's whole field list into it, or into a second fetch of the same row: a long list hides which fields the workflow depends on and ships every listed field into the context and the response. `properties` narrows the row after it was read: the data-layer read still loads the whole row, so it shrinks what the action returns, not the query. Omit the list when the API really needs the full row.
+
+```json
+{
+  "name": "loadTaskForEvidence",
+  "writeToResponse": false,
+  "contextPropertyName": "task",
+  "targetObject": "ReplenishmentTask",
+  "matchValue": { "js": "this.taskId" },
+  "localKey": "id",
+  "properties": ["id", "status", "storeId", "sku", "quantity"],
+  "isRequired": true
+}
+```
 
 ## Errors
 

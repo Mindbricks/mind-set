@@ -179,3 +179,42 @@ enums with `basicSettings.enumOptions: null`.
 names (`staticJoinSettings`, `sessionConfig`, `enumSettings`) are silently
 ignored and only surface at validation. When unsure, the referenced-type
 ontology is cheaper than a retry.
+
+**Omit default-equal values.** A property you leave out means its default:
+the compiler fills it in one step before validation and the build, so writing
+`"blockMcp": false` or `"onNotFound": "throw404"` only costs tokens. Write a
+value when it differs from the default, or when its presence is judged. These
+are never filled in, so leaving one out is not the same as writing its default:
+the authorization fields `checkRoles`, `absoluteRoles`, `parentOwnershipChecks`,
+`ownershipCheck` and `M2MAllowed`; an api's `raiseApiEvent`, a delete api's and
+an object's `useSoftDelete`, a gRPC `responseType`, a cron api's
+`singleReplica` and a parameter's `required`; a property's `isRequired`; an
+object's `objectDataIsInTenantLevel`; every provider's and enterprise integration's brand (`provider`,
+and `kind`, `engine`, `surface`, `platform`, the service `dbType`); a decision's
+`onLowConfidence` (it escalates when `escalateTo` is set) and a fuzzy filter
+cache's `enabled`; a bucket's `virusScan` (a public bucket is scanned); the
+authentication switches `useJWTForAuthentication`, `emailVerificationIsActive`,
+`email2FactorIsActive`, `passwordResetByEmailIsActive`, `verificationMode` and
+the auth `httpPort`; a resource graph's `denyOverridesAllow`, a transcription's
+`diarization`, a cart's `redeemPoints` route, a fiscalization's
+`lookupIndividuals`, a legacy Microsoft login's `tenant`, the login
+requirement `emailVerificationRequiredForLogin`; every capability flag of a
+payment, fiscal, invoice or decision provider's `capabilities` block (an
+omitted flag is the brand's default, only a written one overrides it):
+`supportsOneTime`, `supportsRefundsFull`, `supportsRefundsPartial`,
+`supportsSubscriptions`, `supportsProration`, `supportsMarketplace`,
+`supportsConnectedKYC`, `supportsDisputes`, `supportsSavedCards`,
+`supportsApplePayGooglePay`, `supports3DSecure`, `isMerchantOfRecord`,
+`supportsClearance`, `supportsExchange`, `supportsReporting`,
+`supportsValidation`, `supportsSigning`, `supportsCancellation`,
+`supportsCreditNote`, `supportsStatusQuery`, `supportsInboundDocuments`,
+`supportsArchiving`, `supportsBuyerLookup`, `supportsFinalization`,
+`supportsCollection`, `supportsCreditNotes`, `supportsPartialPayments`,
+`supportsCustomerBalance`, `supportsVoid`, `supportsPdfRendering`,
+`supportsNumbering`, `supportsNoul`, `supportsChoice`, `supportsScore`; and
+the `superAdminIdentifier` / `superAdminPassword` pair. This applies to
+properties, not sections: an omitted section stays absent, which is not the
+same as a section holding only defaults (see "Deactivating things").
+Each property's default is in the spec brief of its pattern
+(`spec/<Pattern>.brief.md`, the default column); a value you do not see in
+`blueprint.json` has that default, and `mindset validate` accepts the omission.
