@@ -12,7 +12,7 @@ Configuration for enabling password reset via email. Defines whether the feature
 
 | Name | Type | Required | Default | Allowed values | Details | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `passwordResetByEmailIsActive` | `Boolean` | no | `true` |  |  | Activates or deactivates the password reset by email feature. |
+| `passwordResetByEmailIsActive` | `Boolean` | no | `false` |  |  | Activates or deactivates the password reset by email feature. An omitted value means off: the auth service mounts the flow only for an explicit true. A new project starts with it on. |
 | `configuration` | [`VerificationConfig`](./VerificationConfig.md) | no | `{…}` |  |  | The configuration object for password reset by email. Leave it null if passwordResetByEmailIsActive is false. |
 
 ## Constraints

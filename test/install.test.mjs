@@ -174,6 +174,50 @@ describe('install', () => {
   });
 });
 
+describe('install --keep-installed (#9228)', () => {
+  test('adds an agent against the installed corpus without rewriting the manifest', () => {
+    const home = makeHome({ claude: true, codex: true });
+    assert.equal(run(makePackage('0.1.0'), home, ['install', '--claude']).code, 0);
+    const before = manifestOf(home);
+    const corpus = path.join(home, '.mind-set', '0.1.0');
+    const newer = makePackage('0.2.0');
+    const res = run(newer, home, ['install', '--codex', '--keep-installed']);
+    assert.equal(res.code, 0, res.stdout + res.stderr);
+    const after = manifestOf(home);
+    assert.equal(after.version, '0.1.0');
+    assert.equal(after.corpus, corpus);
+    assert.equal(after.installedAt, before.installedAt);
+    assert.equal(after.openapplVersion, before.openapplVersion);
+    assert.deepEqual(after.corpora, [corpus]);
+    assert.ok(!exists(path.join(home, '.mind-set', '0.2.0')), 'no corpus of the newer package');
+    assert.equal(fs.realpathSync(path.join(home, '.mind-set', 'current')), fs.realpathSync(corpus));
+    assert.deepEqual(after.agents.claude, before.agents.claude);
+    assert.equal(after.agents.codex.version, '0.1.0');
+    assert.equal(after.agents.codex.corpus, corpus);
+    const marker = readJson(path.join(codexSkill(home, 'demo-design'), '.mind-set.json'));
+    assert.deepEqual(marker, { package: 'mind-set', version: '0.1.0', corpus });
+    const text = fs.readFileSync(path.join(codexSkill(home, 'demo-design'), 'SKILL.md'), 'utf8');
+    assert.ok(text.includes(`${corpus}/README.md`));
+    for (const s of SKILLS) assert.ok(after.paths.includes(codexSkill(home, s)));
+  });
+
+  test('without the flag the same call moves the manifest to the package version', () => {
+    const home = makeHome({ claude: true, codex: true });
+    assert.equal(run(makePackage('0.1.0'), home, ['install', '--claude']).code, 0);
+    assert.equal(run(makePackage('0.2.0'), home, ['install', '--codex']).code, 0);
+    assert.equal(manifestOf(home).version, '0.2.0');
+  });
+
+  test('fails when no installed corpus exists, and writes nothing', () => {
+    const home = makeHome({ claude: true });
+    const res = run(makePackage('0.2.0'), home, ['install', '--claude', '--keep-installed']);
+    assert.equal(res.code, 1);
+    assert.match(res.stdout, /--keep-installed needs an installed mind-set corpus/);
+    assert.ok(!exists(path.join(home, '.mind-set')));
+    assert.ok(!exists(claudeSkill(home, 'demo-design')));
+  });
+});
+
 describe('uninstall', () => {
   test('removes exactly what install wrote', () => {
     const pkg = makePackage('0.1.0');

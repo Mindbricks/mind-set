@@ -14,6 +14,7 @@ Provides core identifiers and metadata for the service.
 | `name` | `String` | yes |  |  | Service name used for naming files, folders, endpoints, and routes. |
 | `description` | `Text` | no |  |  | A clear, human-readable explanation of what the service does. |
 | `frontendDocument` | `Text` | no |  |  | A text based information to inform the frontend developer or frontend AI agent about the service specific UX behaviour of the service logic based on user |
+| `isStub` | `Boolean` | no | `false` |  | Declares the service an intentional stub: a declared-but-not-yet-blueprinted placeholder that is empty by design (no data objects, no Business APIs). |
 | `customVariables` | [`DataMapSimpleItem`](./DataMapSimpleItem.brief.md)[] | no |  |  | A list of custom key-value pairs that will be available to all scripts and functions within the service. |
 | `packages` | [`Package`](./Package.brief.md)[] | no |  |  | A unified, language-agnostic list of third-party package dependencies for this service. |
 

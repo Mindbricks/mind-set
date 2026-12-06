@@ -33,7 +33,8 @@ is not on the `PATH`, run `npx @mindbricks/mind-set <command>`.
    Start pattern lookups at `{{CORPUS}}/openappl/spec/<Pattern>.brief.md` and follow the full-page
    link for unclear behaviour or validator code details.
 4. **Add the derived surface** of each high-level pattern
-   (`{{CORPUS}}/openappl/compiler/12-derived-surface.md`, CR7).
+   (the **At a glance** table in `{{CORPUS}}/openappl/compiler/12-derived-surface.md`, CR7).
+   Follow the row's section links when you need more detail.
 5. **Derive the events**: topic, envelope, delivery (at least once, duplicates, no ordering).
 6. **Write the contract down once** (`contract/<service>.md` or client types), each entry with its
    blueprint path; code from that file.

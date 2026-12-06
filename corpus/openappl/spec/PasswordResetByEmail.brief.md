@@ -10,7 +10,7 @@ Configuration for enabling password reset via email.
 
 | Name | Type | Required | Default | Allowed values | Description |
 | --- | --- | --- | --- | --- | --- |
-| `passwordResetByEmailIsActive` | `Boolean` | no | `true` |  | Activates or deactivates the password reset by email feature. |
+| `passwordResetByEmailIsActive` | `Boolean` | no | `false` |  | Activates or deactivates the password reset by email feature. |
 | `configuration` | [`VerificationConfig`](./VerificationConfig.brief.md) | no | `{…}` |  | The configuration object for password reset by email. |
 
 ## Constraints

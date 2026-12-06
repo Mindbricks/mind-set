@@ -118,7 +118,7 @@ See [Property types](property-types.md) for the full catalogue.
 }
 ```
 
-`onDuplicate` options are `doUpdate` (upsert), `throwError` (reject the conflict), `stopOperation` (silent skip), or `doInsert` (allow duplicates; the index is used for lookup only). For uniqueness on a single field, use the property's `indexSettings.unique` flag instead.
+`onDuplicate` options are `doUpdate` (upsert), `throwError` (reject the conflict), `stopOperation` (silent skip), or `doInsert` (allow duplicates; the index is used for lookup only). For uniqueness on a single field, use the property's `indexSettings.unique` flag instead. A `stopOperation` or `doUpdate` replay answers the stored row without an ownership or permission check; see [Indexes](indexes.md).
 
 See [Indexes](indexes.md).
 

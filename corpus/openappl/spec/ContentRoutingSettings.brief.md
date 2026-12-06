@@ -13,6 +13,7 @@ Public delivery routing generates a slug on first publish from slugSource; draft
 | `basePath` | `String` | no |  |  | The public frontend path this content lives under, surfaced in delivery payloads and the sitemap feed (e.g. '/blog', '/help', '/legal/privacy' for a singleton). |
 | `slugSource` | `String` | no |  |  | Name of the declared field the slug is generated from (kebab-cased, uniquified). |
 | `seoEnabled` | `Boolean` | no | `true` |  | When true (default), a 'seo' object property (title, description, canonicalUrl, ogImage, structuredData) is synthesized and served with each routed record. |
+| `engagement` | `Boolean` | no | `false` |  | The engagement preset (nodejs, rust). |
 
 ## Constraints
 

@@ -15,6 +15,7 @@ Recommendation lists of a data object as the ITEM being recommended (docs/ADR-re
 | `enabled` | `Boolean` | yes |  |  |  | Turns recommendations on for this object. False (the default) leaves the block inert: no neighbor or popularity table, no refresh cron, no serving api, and the object is generated exactly as without the block. The other fields are only checked while this is true. |
 | `sources` | [`InteractionSource`](./InteractionSource.md)[] | no |  |  |  | Interaction sources DECLARED for this object's lists (`from: declared`), for a hand-modelled data model: the event object and a property path per role. Sources a pattern publishes (a catalog-bound shopping cart, visit tracking, ...) are discovered automatically and are never stored here, so they cannot go stale against the pattern. |
 | `lists` | [`RecommendationList`](./RecommendationList.md)[] | no |  |  |  | The recommendation lists of this object. Each list is served under the object's own routes and carries the relation and the signal that produced each item, so the UI wording stays true. |
+| `evaluationCron` | `String` | no |  |  |  | Cron schedule of the offline evaluation of this object's lists (Recall@K and NDCG@K over a holdout of the last days of interactions, per list and scoring option, plus CTR and conversion from the impressions; recommendation ADR section 10). Null (the default) schedules nothing: an administrator runs it on demand through the generated `POST /<items>/recommendation-evaluations/run` endpoint, or code calls the generated `evaluateRecommendationList`. Results are kept in the lazy `sys_<item>RecEvaluation` table (90 days, newest 100 runs per list and tenant) and read through the admin-only `GET /<items>/recommendation-evaluations`. Nodejs and Rust only for now. |
 
 ## Constraints
 
@@ -32,8 +33,9 @@ Pattern rules:
 | `RECOMMENDATION_ACTOR_SOURCE_REQUIRED` | error | Recommendation list "…": kind … needs an interaction source for … that maps actorProperty and timeProperty. |
 | `RECOMMENDATION_ANCHOR_PARAM_REQUIRED` | error | Recommendation list "…": kind next is anchored to an item. |
 | `RECOMMENDATION_AVAILABLE` | warning | Existing interaction sources on "…" support …. |
-| `RECOMMENDATION_CART_SOURCE_NO_CHECKOUT_TIME` | error | Recommendation list "…": … reads the shopping-cart source "…", whose time is ….…, but …, so the recommendation layer of this … service cannot be generated. |
+| `RECOMMENDATION_CART_SOURCE_NO_CHECKOUT_TIME` | error | Recommendation list "…": … the shopping-cart source "…", whose time is ….…, but …, so the recommendation layer of this … service cannot be generated. |
 | `RECOMMENDATION_ENGINE_DB_NOT_IMPLEMENTED` | warning | recommendationSettings on "…": the engine: sql refresh is generated for … services; this service uses …, so no refresh runs and every list is served empty (its fallbacks included) until a later slice adds the … engine. |
+| `RECOMMENDATION_EVALUATION_NOT_EMITTED` | warning | recommendationSettings on "…": evaluationCron "…" schedules nothing, because …. |
 | `RECOMMENDATION_EVIDENCE_SIGNAL_MISMATCH` | error | Recommendation list "…": source "…" records "…" and cannot feed … - views are alternatives, purchases are complements, and the two never melt into one score (ADR section 3). |
 | `RECOMMENDATION_EXCLUDE_SOURCE_UNKNOWN` | error | Recommendation list "…": excludeConsumedBy "…" names no source (or signal) of "…" that records an actor, so nothing could be excluded. |
 | `RECOMMENDATION_EXPOSE_PUBLIC_IGNORED` | warning | Recommendation list "…": api.exposePublic is true, but … requires a login, and a recommendation list never widens its item's read gate. |

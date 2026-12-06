@@ -44,7 +44,7 @@ Effect, by engine:
 | `relationIsRequired` | yes | Semantic: when `true`, the relation is expected to RESOLVE to a live parent. It does **not** make the column NOT NULL (`basicSettings.isRequired` does that) and it emits no constraint of its own. |
 | `dbForeignKey` | no | Opt-in real database foreign key for a same-service SQL target. Defaults to **false**. See [Database foreign keys](#database-foreign-keys). |
 
-`RelationOnDeleteAction` has four values. `setNull` writes NULL into the FK column, so it is illegal on a NOT NULL column: that is decided by `basicSettings.isRequired` on the property, and the combination is rejected at validation with `RELATION_SETNULL_ON_REQUIRED_FK`. The lawful answers for a NOT NULL FK are `doDelete`, `restrict` and `doNothing`. State `isRequired` explicitly on every foreign-key property; while the key is missing, validation reports `IS_REQUIRED_UNSPECIFIED`.
+`RelationOnDeleteAction` has four values. `setNull` writes NULL into the FK column, so it is illegal on a NOT NULL column: that is decided by `basicSettings.isRequired` on the property, and the combination is rejected at validation with `RELATION_SETNULL_ON_REQUIRED_FK`. The lawful answers for a NOT NULL FK are `doDelete`, `restrict` and `doNothing`. An omitted `isRequired` means a nullable column, so a foreign key that must always point at a parent says `isRequired: true`.
 
 `relationIsRequired` is a different setting. It says the relation must resolve, not that the column is NOT NULL. `relationIsRequired: true` together with `setNull` on a nullable column is a warning, `RELATION_SETNULL_ON_REQUIRED_RELATION`, not an error: the cascade will null the FK and the required relation then stops resolving.
 

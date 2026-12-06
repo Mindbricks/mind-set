@@ -30,4 +30,5 @@ Pattern rules:
 | Code | Severity | Rule |
 | --- | --- | --- |
 | `ABAC_CONDITION_CHECK_ONLY` | warning | ABAC condition for … on … is not MQuery-translatable; CHECK-ONLY, excluded from list filtering |
+| `ABAC_DEFINITION_GATES_NOTHING` | warning | ABACDefinition … gates nothing: …, so the generated permission manager never emits its whereClause. |
 | `PERMISSION_NOT_FOUND` | error | Permission "…" not found in project permission groups. |

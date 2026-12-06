@@ -40,23 +40,24 @@ exactly one source: a `query.dataClauseItems` entry, the session
 (`sessionSettings.sessionParam`), a static join (`staticJoin.jointSource`), a default
 (`basicSettings.defaultValue` or `defaultFn`), or a database sequence. Every required
 request parameter that matches a stored property is written by a data clause item.
-Every property says `isRequired` explicitly.
+Every property whose column must hold a value says `isRequired: true`; an omitted
+`isRequired` means optional.
 
 **Why.** A required column with no source fails every insert at run time. A required
 parameter that nothing stores makes the caller send a value that is thrown away. An
-omitted `isRequired` makes the column nullable, so no create is asked for a value.
+omitted `isRequired` makes the column nullable, so no create is asked for a value: a column
+the design needs filled must say `true`.
 
 **Fix.** Add the data clause item (`{ "name": "<property>", "value": { "js":
 "this.<param>" } }`), or a default, or a session binding. Do not hand-write a value for
 a credential column (`basicSettings.hashed` or `isSecret`): generate it server side in an
-action. Set `isRequired` on every property.
+action. Set `isRequired: true` on every column the design needs filled.
 
 | Code | Severity | Rule |
 |---|---|---|
 | `MISSING_DATA_CLAUSE_ITEM` | error | a create API leaves a required property without a value |
 | `CHILD_CREATE_MISSING_VALUE_SOURCE` | error | a create action inside a workflow leaves a required property without a value |
 | `REQUIRED_PARAM_NOT_STORED` | warning | a required parameter matches a property no data clause writes |
-| `IS_REQUIRED_UNSPECIFIED` | warning | a property does not say whether it is required |
 
 **Required in some rows only.** When the design says a property is required only under a
 condition ("a clinic manager has a clinic"), the property is `isRequired: false` with a

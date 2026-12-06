@@ -38,6 +38,20 @@ Entries of this family are written with [`EnterpriseIntegration`](../EnterpriseI
 | `scopeField` |  |
 | `note` | Not an organization or overlay family: no sets, no credential mode. |
 
+## Brand status
+
+| Entry | status | note |
+| --- | --- | --- |
+| `salesforce` | shipped |  |
+| `sapS4Hana` | shipped |  |
+| `sapEcc` | shipped | Requires SAP Gateway and uses the same OData connector as SAP S/4HANA. |
+| `dynamics365` | shipped |  |
+| `hubspot` | shipped |  |
+| `netsuite` | roadmap |  |
+| `servicenow` | roadmap |  |
+| `workday` | roadmap |  |
+| `zoho` | roadmap |  |
+
 ## salesforce
 
 | Key | Type | Secret | Required | Description |

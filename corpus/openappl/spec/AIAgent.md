@@ -25,6 +25,7 @@ Every AIAgent field is either WIRED into the generated runtime or was REMOVED fr
 | modelSettings.contextWindowTokens | wired (context-compaction trigger override) |
 | modelSettings.systemPromptSources | wired (fetched into the system message as named context segments; cached per chatSettings.refreshSystemPrompt + per-source cacheTtlSeconds; fetch failures are fail-soft) |
 | inputSettings.promptTemplate, acceptsUpload, maxFiles | wired (uploads reach the model as image/document content blocks on vision-capable providers) |
+| inputSettings.imageBucket, imageKeyFields | wired on nodejs and rust (image input by project bucket reference for runs without a multipart upload: storage keys of ONE named Remote / Native bucket of the serving service, read through the bucket's own read gate for the run's caller - a top-level machine run is tenant-bound instead - capped by maxFiles, guardrails.maxFileSizeMb and allowedMimeTypes; an unreadable reference refuses the run before any model call; no URL is ever fetched) |
 | inputSettings.contextSources | wired (fetched per run; variables bind into promptTemplate — without a template they append as a context block on the user message; fetch failures are fail-soft) |
 | inputSettings.autoResize / autoConvert | removed (auto-migrated off existing blueprints) |
 | outputSettings.responseProperty, postProcess | wired |
@@ -39,6 +40,7 @@ Every AIAgent field is either WIRED into the generated runtime or was REMOVED fr
 | imageSettings / audioSettings / videoSettings | wired |
 | customEndpoint | wired (legacy direct-endpoint binding; prefer a 'custom'-type project AI provider) |
 | endpointSettings (REST/SSE/basePath/authRequired/chatSurfaces) | wired |
+| endpointSettings.guestRateLimit, guardrails.dailyMessageLimit, dailyLimitMessage | wired on nodejs and rust (per-client guest limit and per-user daily turn limit, Redis counters, checked before the run: 429 AGENT_GUEST_RATE_LIMITED / AGENT_DAILY_LIMIT with Retry-After; fail open when Redis is down) |
 | guardrails.maxToolCalls, maxFileSizeMb, timeout, allowedMimeTypes, maxAgentDepth | wired |
 | guardrails.maxTokenBudget, maxToolResultChars | wired (cumulative token budget from provider usage feedback; tool-result truncation) |
 | guardrails.inputValidation, outputValidation | wired (MScript gates: input rejection is a clean 4xx-style error before any provider call; output failure repairs once in strict mode, else annotates) |

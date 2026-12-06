@@ -7,6 +7,10 @@ former single file; the card's section table says which page holds it.
 
 ## 4. Checkout activation — stage 1, the base block WITHOUT hooks
 
+When you configure a payment provider, use the page for the brand the design selected.
+Pick it from [the payment provider guide](../../openappl/guides/providers/payment.md#vendors).
+For the worked example on this card, use the [iyzico page](../../openappl/guides/providers/payment/iyzico.md).
+
 The section is `services/<name>/dataObjects/<order>/objectSettings/checkout`
 (`Checkout`: `objectIsAnOrderObject: true` + `configuration: CheckoutConfig`).
 Write it into `blueprint.json` at `.../<order>/objectSettings` (payload

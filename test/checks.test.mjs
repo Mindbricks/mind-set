@@ -226,6 +226,20 @@ describe('spec-coverage', { skip: EXAMPLES ? false : 'no example blueprints' }, 
     assert.match(res.json.rows[0].note, /cannot see collection aiAgents \(agentHub carries: agents\)/);
   });
 
+  test('#9166 a whatsappIngress chapter without eventNotifications is an ERROR, a settings-only chapter stays EMPTY', () => {
+    const ingress = { notificationService: { serviceSettings: {}, whatsappIngress: { routes: [] } }, services: [] };
+    const cwd = coverageFolder(ingress, ['notification-definitions']);
+    cli(['spec-coverage', '--declare', 'notification-definitions', '--reason', 'r', '--by', 'b'], { cwd });
+    const res = cli(['spec-coverage', '--json'], { cwd });
+    assert.equal(res.code, 1);
+    assert.deepEqual(res.json.errors, ['notification-definitions']);
+    assert.match(res.json.rows[0].note, /carries: whatsappIngress/);
+    const settings = coverageFolder({ notificationService: { serviceSettings: {} }, services: [] }, ['notification-definitions']);
+    const open = cli(['spec-coverage', '--json'], { cwd: settings });
+    assert.deepEqual(open.json.missing, ['notification-definitions']);
+    assert.deepEqual(open.json.errors, []);
+  });
+
   test('a literal credential in the blueprint is warned about, the verdict stays', () => {
     const bp = {
       authentication: { loginDefinition: { userSettings: { superAdminPassword: PASSWORD } } },

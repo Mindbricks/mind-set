@@ -32,3 +32,4 @@ Pattern rules:
 | `WAITINGROOM_ROOM_RATE_INVALID` | error | WaitingRoom "…" room … admissionRatePerSecond must be a positive number. |
 | `WAITINGROOM_TARGET_API_MISSING` | error | WaitingRoom "…" targetApi must reference a BusinessApi by name (api). |
 | `WAITINGROOM_TARGET_API_UNKNOWN` | error | WaitingRoom "…" targetApi.api "…" does not match any businessLogic[].basics.apiOptions.name in this service. |
+| `WAITINGROOM_TRANSPORT_NOT_SERVED` | warning | WaitingRoom "…" sets positionChannel.transport "websocket", but no websocket position channel is served yet: the service mounts only the SSE position route and the join answer advertises transport "sse". |

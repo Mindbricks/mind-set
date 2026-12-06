@@ -18,6 +18,7 @@ Blueprint paths:
 ## Contains
 
 - `chatSurfaces`: [ChatSurfaceSettings](./ChatSurfaceSettings.md), a list
+- `guestRateLimit`: [AgentGuestRateLimit](./AgentGuestRateLimit.md)
 
 ## References
 

@@ -108,6 +108,7 @@ Patterns grouped by domain and family. A **domain** is the root, a service, a mo
 - [AgentEvalCase](./AgentEvalCase.md): One evaluation case: an input to run the agent with and what to assert about the answer.
 - [AgentEvalSettings](./AgentEvalSettings.md): Declarable evaluation suite for the agent.
 - [AgentGuardrails](./AgentGuardrails.md): Safety limits and cost controls for the agent.
+- [AgentGuestRateLimit](./AgentGuestRateLimit.md): Per-client rate limit for guest (anonymous) callers of an agent's REST and SSE routes, declared on endpointSettings.guestRateLimit.
 - [AgentImageSettings](./AgentImageSettings.md): Image generation parameters.
 - [AgentInputSettings](./AgentInputSettings.md): Defines how incoming request data is transformed into the agent's prompt or input.
 - [AgentIntegrationToolConfig](./AgentIntegrationToolConfig.md): Configures an integration provider as a tool source for the agent.
@@ -761,6 +762,7 @@ Patterns grouped by domain and family. A **domain** is the root, a service, a mo
 - [PropertyIndexSettings](./PropertyIndexSettings.md): Index configuration for the data property across supported storage and caching layers.
 - [PropertyRelation](./PropertyRelation.md): Defines the foreign-key relationship for this property to another data object.
 - [PropertySessionSettings](./PropertySessionSettings.md): Defines how this property is populated from the session context when this block is populated.
+- [PropertySlugSettings](./PropertySlugSettings.md): How a String property becomes a native slug.
 - [PropertyStaticJoin](./PropertyStaticJoin.md): Static join settings define how this property's value is derived from another data object at the time of creation when this block is populated.
 - [PropertyUploadSettings](./PropertyUploadSettings.md): Where the through-server upload of a RemoteBucket / NativeBucket takes a `{name}RemoteFile` twin column from.
 

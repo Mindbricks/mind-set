@@ -28,6 +28,11 @@ compiler's running system behaves on its hosting platform and are not part of th
 - **"Private" is not "secret".** Private files are in the service repo and
   the image. Never store a credential in one; use secret custom variables or
   provider secrets.
+- **A service with nothing to serve is refused (`EMPTY_SERVICE`, an error).**
+  No data objects, no Business APIs and no other served chapter is an error
+  for a domain service. A placeholder you will blueprint later sets
+  `serviceSettings.serviceBasics.isStub: true`, which keeps it a warning; a
+  real service never sets it.
 
 ## 7. Scoped AI provider credentials
 
@@ -156,3 +161,8 @@ compiler's running system behaves on its hosting platform and are not part of th
   `StockReservationAllocation`, and a second ledger named `stockReservation`
   generates the same name. The error names both ledgers and the shared name.
   Rename one `ledgerName` (`stockHold`, not `stockReservation`).
+- **Distinct stems can still collide through the owner name
+  (`LEDGER_OWNER_NAME_COLLISION`).** Owner `ware` with `ledgerName:
+  "houseStock"` and owner `wareHouse` with `ledgerName: "stock"` both generate
+  `sys_wareHouseStockEntry`. The error names both owners; change one
+  `ledgerName`.

@@ -44,6 +44,7 @@ and no mcpbff exposure binds is called **handler-only** below.
 |---|---|
 | `chatHandling.identityStrategy` | `link` (default) or `phone`. `phone` is WhatsApp only. See [Identity](#identity). |
 | `chatHandling.helpText` | First lines of the help reply. Optional. |
+| `chatHandling.privateOnly` | `true` (default): a Telegram message sent in a group is not handled at all. `false`: a linked member may trigger the handlers in a group. WhatsApp ignores it. See [Telegram groups](#telegram-groups). |
 | `chatHandling.handlers[]` | The handlers **in match order**: the first one that fits claims the message. |
 | `chatHandling.prompts[]` | Push prompts: notifications that carry choices. Optional. See [Prompts](#prompts-buttons-on-a-notification). |
 | `handlers[].name` | Unique per provider (a code name). It names the handler in the logs. |
@@ -184,6 +185,9 @@ is sent (`{{event.id}}`), and the reply handlers read it back as
 For every inbound message the service decides in this order, and stops at the first
 step that takes it:
 
+0. **A group message is not claimed** while `privateOnly` is true (the default): a
+   Telegram message sent in a group or supergroup skips every step below, whatever it
+   says (see [Telegram groups](#telegram-groups)).
 1. **A prompt reply.** A button or list tap carrying the id of a prompt of this
    provider goes to the prompt reply path (see
    [Prompts](#prompts-buttons-on-a-notification)).
@@ -536,23 +540,31 @@ bot:
 #### Telegram groups
 
 A bot that is a member of a group receives the commands addressed to it there. A
-handler that a **linked** member triggers in a group runs **as that member**, and its
-reply, built from that user's data, is posted into the **group chat**, where every
-member can read it (the reply always goes to the chat the message came from). Prompts
-are different: a prompt sent to a group gets no buttons, and a tap is accepted only in
-the owner's own chat.
+reply always goes to the chat the message came from, so a handler that a **linked**
+member triggered in a group would run **as that member** and post its reply, built
+from that user's data, into the **group chat**, where every member can read it.
 
-There is no per-handler "private chats only" switch yet. Until there is, the remedy is
-the author's and the operator's:
+`chatHandling.privateOnly` decides it, per provider:
 
-- keep the bot out of groups: in BotFather send `/setjoingroups` and choose
-  **Disable**, and leave privacy mode on;
-- or give a bot that may sit in a group only handlers whose replies carry no personal
-  data (static replies, public lookups).
+- **`true` (the default).** The handlers take only a message sent in the sender's
+  **own** chat (a Telegram private chat, where the chat id is the sender's id). A
+  message sent in a group or supergroup is **left unclaimed**: no handler runs, no API
+  is called, no link, help or refusal reply is sent, and nothing is posted into the
+  group. An agent bound to the same provider still sees the message, exactly as it
+  would without handlers. Every place that claims a message decides it the same way.
+- **`false`.** A linked member may trigger the handlers in a group: the handler runs
+  as that member and its reply goes into the group. Set it only for a bot whose
+  replies carry no personal data (static replies, public lookups).
 
-On WhatsApp a handler's reply always goes to the sender's own number (the service
-answers the sender, never a group), so this does not arise there. The rule above
-applies to Telegram.
+Prompts are separate: a prompt sent to a group gets no buttons, and a tap is accepted
+only in the owner's own chat. With `privateOnly: true` a tap in a group is not even
+claimed.
+
+Keeping the bot out of groups altogether is still the operator's choice: in BotFather
+send `/setjoingroups` and choose **Disable**, and leave privacy mode on.
+
+On WhatsApp every message comes from the sender's own number (the channel delivers no
+group messages), so `privateOnly` has no effect there.
 
 ### The handler topic
 
@@ -608,7 +620,7 @@ range and `DUPLICATE_ASSET_NAME` checks.
   (`CHAT_HANDLER_LANGUAGE_NOT_SUPPORTED`). See
   [the compiler specification](../../compiler/index.md) for the supported targets.
 - Replies are **text only**: no location, media or buttons in a handler's reply.
-- No per-handler "private chats only" switch for Telegram groups, and no per-sender
+- `privateOnly` is per provider, not per handler, and there is no per-sender
   cache of the identity and the session (each message resolves and mints again).
 
 ## Security notes
@@ -629,11 +641,12 @@ range and `DUPLICATE_ASSET_NAME` checks.
 - **Anonymous means no credential**, and only on a login-free API.
 - **Patterns run under limits** (length, shape, 50 ms budget) because the text is
   attacker-controlled.
-- **Telegram groups.** A handler a linked member triggers in a group runs as that
-  member and posts its reply into the group, visible to every member. Keep the bot out
-  of groups (BotFather `/setjoingroups`, privacy mode on), or give a bot that may sit
-  in a group only handlers whose replies hold no personal data. A per-handler "private
-  chats only" switch is not available yet.
+- **Telegram groups.** With `chatHandling.privateOnly: true` (the default) a message
+  sent in a group is not handled, so no member's data reaches the group. With
+  `privateOnly: false` a handler a linked member triggers in a group runs as that
+  member and posts its reply into the group, visible to every member: give such a bot
+  only handlers whose replies hold no personal data, or keep it out of groups
+  (BotFather `/setjoingroups`).
 - **A reply to a prompt cannot be borrowed**: it is owner-bound, single use and
   expiring.
 

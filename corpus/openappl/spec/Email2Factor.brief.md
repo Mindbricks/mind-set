@@ -10,7 +10,7 @@ Configuration for email-based two-factor authentication.
 
 | Name | Type | Required | Default | Allowed values | Description |
 | --- | --- | --- | --- | --- | --- |
-| `email2FactorIsActive` | `Boolean` | no | `true` |  | Enables or disables two-factor authentication via email. |
+| `email2FactorIsActive` | `Boolean` | no | `false` |  | Enables or disables two-factor authentication via email. |
 | `configuration` | [`VerificationConfig`](./VerificationConfig.brief.md) | no | `{…}` |  | The configuration object for email-based two-factor authentication. |
 
 ## Constraints

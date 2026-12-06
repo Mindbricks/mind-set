@@ -24,7 +24,9 @@ per run.
 
 1. Give every module the project turns on a durable work item, every skipped one a reason (§1).
 2. Author the services, in lanes above about five (§2); the BFF and notifications after them.
-3. Run the whole-project checks, then `mindset spec-coverage` before the report (§3).
+3. Run the whole-project checks. When design documents exist, run `mindset spec-coverage` before the report (§3).
+   OpenAPPL requires only the blueprint. The design flow is strongly recommended for blueprint quality.
+   Skip it only at the user's explicit request.
 4. After the last blueprint write, keep the warnings ledger (§4).
 5. Report honestly: built or not, verified or not, reds quoted (§4).
 
@@ -56,7 +58,7 @@ per run.
 - **DL3.1 Every consumed topic has a producer.**
 - **DL3.2 Every DataView has at least one consuming API**, wired with `dataViewName`.
 - **DL3.3 Cross-service references and pattern providers** resolve in the blueprint or the `servicePlan`.
-- **DL3.4 Run it before the report, not after**: `mindset spec-coverage`; plans and recollection are inadmissible.
+- **DL3.4 Run it before the report, not after**: run `mindset spec-coverage` when design documents exist. Plans and recollection are inadmissible.
 - **DL3.5 recording the decision**: `--declare` with non-blank reason and decider; never for a gate error.
 - **DL3.6 The gate checks that the target exists**, not that it is complete.
 

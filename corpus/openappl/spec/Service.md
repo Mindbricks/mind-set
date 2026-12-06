@@ -65,7 +65,7 @@ Pattern rules:
 | Code | Severity | Rule |
 | --- | --- | --- |
 | `CLAMAV_TIMEOUT_OUT_OF_RANGE` | error | ClamAV scanTimeoutMs must be an integer between 1 and 2147483647 milliseconds |
-| `EMPTY_SERVICE` | warning | Service has no data objects and no business logic — it may be incomplete. |
 | `FRAMEWORK_MACHINE_TWIN_NOT_AUTHORABLE` | error | "…" is not a blueprint field and nothing reads it: the framework recognizes its own payment machine twins by the api object its payment injector builds, never by a key, and those twins refuse a tenant-less machine caller … |
+| `INVALID_TYPE` | error | businessLogic entry must be an object |
 | `NAMING_CONVENTION` | warning | Service name "…" should not start with underscore |
 | `RETIRED_SERVICE_LANGUAGE` | error |  |

@@ -45,6 +45,8 @@ Pattern rules:
 | `CONTENT_DEFAULT_LOCALE_NOT_IN_LOCALES` | error | defaultLocale "…" must be one of the declared locales (…). |
 | `CONTENT_EDITORIAL_APIS_LANGUAGE_UNSUPPORTED` | warning | The generated editorial surface and the content guards are not available on … yet, so content model "…" gets no generated editorial Business APIs (create/edit/list/singleton/items/versions), no reorder or restoreVersion … |
 | `CONTENT_EMBEDDING_PROVIDER_NOT_FOUND` | error | semanticSearch requires embeddingProviderName to match a projectSettings.aiProvidersSettings provider.… |
+| `CONTENT_ENGAGEMENT_LANGUAGE_UNSUPPORTED` | error | routingSettings.engagement is generated on … only; the … content router does not record read visits on the slug GET yet, so the preset would create a visit history table that nothing writes. |
+| `CONTENT_ENGAGEMENT_NEEDS_SLUG_ROUTE` | error | routingSettings.engagement records a read visit on the slug GET, and singleton content model "…" has no slug route (it is served at its base path), so the preset would record nothing. |
 | `CONTENT_FIELD_DUPLICATE` | error | Field name "…" is declared more than once. |
 | `CONTENT_FIELD_RESERVED_NAME` | error | Field name "…" collides with a synthesized system property of the content data objects (status, slug, body, seo, locale, order, …). |
 | `CONTENT_LOCALIZATION_NO_LOCALES` | error | localizationSettings is enabled but declares no locales — at least one BCP-47 locale is required. |

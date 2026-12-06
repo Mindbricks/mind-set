@@ -187,8 +187,8 @@ value when it differs from the default, or when its presence is judged. These
 are never filled in, so leaving one out is not the same as writing its default:
 the authorization fields `checkRoles`, `absoluteRoles`, `parentOwnershipChecks`,
 `ownershipCheck` and `M2MAllowed`; an api's `raiseApiEvent`, a delete api's and
-an object's `useSoftDelete`, a gRPC `responseType`, a cron api's
-`singleReplica` and a parameter's `required`; a property's `isRequired`; an
+an object's `useSoftDelete`, a gRPC `responseType` and a cron api's
+`singleReplica`; a property's `isRequired`; an
 object's `objectDataIsInTenantLevel`; every provider's and enterprise integration's brand (`provider`,
 and `kind`, `engine`, `surface`, `platform`, the service `dbType`); a decision's
 `onLowConfidence` (it escalates when `escalateTo` is set) and a fuzzy filter
@@ -218,3 +218,4 @@ same as a section holding only defaults (see "Deactivating things").
 Each property's default is in the spec brief of its pattern
 (`spec/<Pattern>.brief.md`, the default column); a value you do not see in
 `blueprint.json` has that default, and `mindset validate` accepts the omission.
+

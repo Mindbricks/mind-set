@@ -20,7 +20,7 @@ Generated from the designer runtime helper registry (`src/patterns/designer-runt
 
 | Name | Type | Required | Default | Allowed values | Details | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `useEntityCaching` | `Boolean` | yes |  |  |  | Enables Redis entity caching for this object. When active, individual records are cached in Redis, improving read performance for high-frequency access patterns. |
+| `useEntityCaching` | `Boolean` | yes |  |  |  | Enables Redis entity caching for this object. When active, individual records are cached in Redis, improving read performance for high-frequency access patterns. Generated Rust PostgreSQL and MongoDB services use this setting for their entity cache. |
 
 ## Constraints
 

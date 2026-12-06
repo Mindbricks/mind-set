@@ -375,6 +375,12 @@ A library function or an action that must process an uploaded file itself (parse
 
 A cron or internal api that must **delete or write** objects of its own service uses the in-process helpers in [Deleting and writing objects in service code](#deleting-and-writing-objects-in-service-code) below.
 
+### Reading an object for a caller: the gated read
+
+When the key was named by somebody else (a request body field, an event payload), read it with `readBucketObjectAs(bucketName, storageKey, { session }, { maxBytes?, kind? })`. It runs the bucket's own download gate for that session first (`readAccess`, the owner rule of a private bucket, `readAuthScript`, the tenant rule) and reads the bytes only when the gate allowed the key, so a reader is never handed an object its session could not download. A missing or `null` session is an anonymous reader; the `?accessKey=` form of `enableKeyAccess` is not honoured.
+
+`{ session, system: true }` is for trusted project code with no user identity (an event-, cron- or service-started job): `readAccess` and `readAuthScript` are skipped, and the tenant rule is stricter: when the session names a tenant, the object's `{bucketName}RemoteFile` row must name the same tenant, so another tenant's object, a row with no tenant and a key with no row are refused. A refusal is a `BucketObjectError` carrying the route's own answer (`ACCESS_DENIED`, `NOT_FOUND`, `BUCKET_OBJECT_KEY_INVALID`). The agent layer reads [image references](../system-services/agent-hub.md#image-input-by-bucket-reference-imagebucket-imagekeyfields) through it. Not every compiler target provides the gated read yet.
+
 ## Deleting and writing objects in service code
 
 A cron or internal api that must remove (or store) objects of its OWN service's Remote/Native buckets (an orphan sweep, a retention purge, a generated report) calls the in-process helpers of the same bucket layer, passing the calling api manager as `caller`. The helpers are called from an API action as `LIB.<function>(this, ...)`: a library function does not receive the api manager as its receiver, so pass it explicitly.

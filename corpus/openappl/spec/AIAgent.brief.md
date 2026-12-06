@@ -21,6 +21,7 @@ Defines a standalone AI agent at the service level.
 | modelSettings.contextWindowTokens | wired (context-compaction trigger override) |
 | modelSettings.systemPromptSources | wired (fetched into the system message as named context segments; cached per |
 | inputSettings.promptTemplate, acceptsUpload, maxFiles | wired (uploads reach the model as image/document content blocks on vision-capable providers) |
+| inputSettings.imageBucket, imageKeyFields | wired on nodejs and rust (image input by project bucket reference for runs without a multipart |
 | inputSettings.contextSources | wired (fetched per run; variables bind into promptTemplate — without a template they append |
 | inputSettings.autoResize / autoConvert | removed (auto-migrated off existing blueprints) |
 | outputSettings.responseProperty, postProcess | wired |
@@ -35,6 +36,7 @@ Defines a standalone AI agent at the service level.
 | imageSettings / audioSettings / videoSettings | wired |
 | customEndpoint | wired (legacy direct-endpoint binding; prefer a 'custom'-type project AI provider) |
 | endpointSettings (REST/SSE/basePath/authRequired/chatSurfaces) | wired |
+| endpointSettings.guestRateLimit, guardrails.dailyMessageLimit, dailyLimitMessage | wired on nodejs and rust (per-client guest limit and per-user daily turn limit, Redis counters |
 | guardrails.maxToolCalls, maxFileSizeMb, timeout, allowedMimeTypes, maxAgentDepth | wired |
 | guardrails.maxTokenBudget, maxToolResultChars | wired (cumulative token budget from provider usage feedback; tool-result truncation) |
 | guardrails.inputValidation, outputValidation | wired (MScript gates: input rejection is a clean 4xx-style error before any provider call; output |

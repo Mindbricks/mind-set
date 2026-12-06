@@ -14,14 +14,14 @@ Stated from the property metadata of each pattern, the same metadata the validat
 
 ## Pattern rules
 
-The checks written for a pattern of its own: 175 patterns carry 1094 attributed check sites. A rule is listed with its code, its severity and the first sentence of its message.
+The checks written for a pattern of its own: 178 patterns carry 1118 attributed check sites. A rule is listed with its code, its severity and the first sentence of its message.
 
 ## Not covered yet
 
-Of 1908 check sites, 814 are not attributed to a pattern:
+Of 1958 check sites, 840 are not attributed to a pattern:
 
-- 640 sites in 113 shared checks that run on behalf of several patterns (event topics, payment providers, carts, expression slots and others).
-- 174 sites in 37 patterns whose code comes from a code table rather than being written at the call.
+- 659 sites in 117 shared checks that run on behalf of several patterns (event topics, payment providers, carts, expression slots and others).
+- 181 sites in 37 patterns whose code comes from a code table rather than being written at the call.
 - Checks across the whole blueprint (references between services, expression analysis).
 
 A blueprint that satisfies every listed rule can still be refused by one of these. They are added to the pages as they are attributed.

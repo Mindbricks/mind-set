@@ -28,6 +28,12 @@ Property rules:
 - `targetObject` must be a well-formed [`DataObjectName`](./DataObjectName.md) (a data object, optionally qualified by its service (`service:object`)). (`INVALID_DATA_OBJECT_NAME_FORMAT`)
 - `localKey`, `bucketBy` must be a well-formed [`PropRefer`](./PropRefer.md) (a property of a data object). (`INVALID_PROP_REFER_FORMAT`)
 
+Pattern rules:
+
+| Code | Severity | Rule |
+| --- | --- | --- |
+| `FETCH_STATS_SECRET_FIELD` | error | FetchStatsAction "…" groups or aggregates column "…" of object "…", which is declared `hashed` / `isSecret`. |
+
 ## Example
 
 Use for quick inline aggregate metrics tied to the current context — counts, sums, min/max — optionally bucketed by a field, computed from Elasticsearch aggregations without a dedicated stats API.

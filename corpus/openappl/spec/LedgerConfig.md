@@ -44,6 +44,7 @@ Pattern rules:
 | `LEDGER_MATURITY_OVERRIDE_WITHOUT_CRON` | warning | The generated earn API accepts an `availableAt` maturity override, but no entryMaturity block is declared — so no maturity cron exists, and a lot credited with a future availableAt would sit PENDING forever (consumption … |
 | `LEDGER_OWNER_IDENTITY_UNINDEXED` | warning | "…" owns a ledger and declares … FK-ish identity columns (…) but no unique composite index over them. |
 | `LEDGER_OWNER_KEY_UNSUPPORTED` | error | ….… must be a required, non-array, globally unique UUID principal. |
+| `LEDGER_OWNER_NAME_COLLISION` | error | The ledgers of "…" (ledgerName "…") and "…" (ledgerName "…") in this service both generate …: the owner name followed by the ledger name spells the same word for both owners, so the two ledgers would share one entry … |
 | `LEDGER_REQUIRES_RELATIONAL_DB` | error | A ledger requires a RELATIONAL dbType on the owning service, but this service uses "…". |
 | `LEDGER_RESERVATION_CONFIG_INERT` | warning | reservation configures … while enabled is not true — the whole block is INERT: no reservation object, no reserve/commitReservation/releaseReservation APIs, no sweep. |
 | `LEDGER_RESERVED_FIELD_COLLISION` | error | "…" declares a property "…", but the ledger GENERATES an owner-row column of that name (…). |

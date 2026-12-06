@@ -51,7 +51,7 @@ next to this file: open one when a finding needs its fix or codes, once per run.
 - **RV2.1 `onDeleteAction`** is written; never `setNull` on a required foreign key or relation; the target exists.
 - **RV2.2 Choose by the shape of the relation**: part of the parent `doDelete`, independent `restrict` / `doNothing`.
 - **RV2.3 One value source** per required property on every create; every required stored parameter is written.
-- **RV2.4 `isRequired`** is said explicitly on every property; no hand-written credential value.
+- **RV2.4 `isRequired: true`** on every column that must be filled; no hand-written credential value.
 - **RV2.5 Required in some rows only**: `isRequired: false` plus a pure `requirementCheck`.
 
 ### 3. Public APIs: [`03-public-apis.md`](review/03-public-apis.md)

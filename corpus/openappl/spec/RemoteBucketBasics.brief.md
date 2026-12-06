@@ -16,6 +16,7 @@ Core settings for the remote bucket including its name, description, size limits
 | `allowedMimeTypes` | `String` | no |  |  | Comma-separated list of allowed MIME types (e.g., 'image/png,image/jpeg,application/pdf'). |
 | `virusScan` | `Boolean` | no | `false` |  | When true, every uploaded file is scanned by ClamAV (configured under projectSettings.clamAvSettings, defaults to the platform ClamAV REST service, the field's |
 | `virusScanMode` | `BucketVirusScanMode` | no |  | `block`, `quarantine` | How the upload route responds when ClamAV reports an infection - for a RemoteBucket this is a property of that route, because the bytes never enter a row (see |
+| `onScanUnavailable` | `BucketScanUnavailablePolicy` | no | `null` | `continue`, `error` | Per-bucket override of projectSettings.clamAvSettings.onScanUnavailable for an upload whose scan could not RUN: 'error' refuses it with 503 |
 | `imageVariants` | [`ImageVariant`](./ImageVariant.brief.md)[] | no |  |  | Resized copies (thumbnails, previews) the bucket creates for every image it stores. |
 | `allowPresignedUpload` | `Boolean` | no | `false` |  | Explicit opt-in to emit /upload-url when effective virusScan is enabled. |
 | `serveActiveInline` | `Boolean` | no | `false` |  | Explicit opt-in for inline active content, default false. |

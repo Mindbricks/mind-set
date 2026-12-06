@@ -18,9 +18,9 @@ Enum values and shapes that cost a full round-trip when wrong:
   - `doDelete` — this row is PART OF the parent and is meaningless without it
     (an order item of an order, a ticket of an event).
   - `setNull` — the pointer may go empty and the row stays meaningful. Set
-    `basicSettings.isRequired: false` FIRST: on a NOT-NULL column (the DEFAULT
-    when `isRequired` is omitted) it is unimplementable and REJECTED with
-    `RELATION_SETNULL_ON_REQUIRED_FK`.
+    `basicSettings.isRequired: false` (or omit it: an omitted `isRequired`
+    means a nullable column): on a NOT-NULL column (`isRequired: true`) it is
+    unimplementable and REJECTED with `RELATION_SETNULL_ON_REQUIRED_FK`.
   - `restrict` — this row must keep naming the parent, and the parent must not
     be deletable while it does.
   - `doNothing` — this row keeps naming the parent, the parent may still be

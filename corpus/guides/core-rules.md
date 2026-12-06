@@ -31,7 +31,7 @@ page when a line is not enough, once per run.
 - **CR7 Do not declare the derived surface.** A high-level pattern (checkout, subscription,
   moderation, buckets, ...) lowers to APIs, routes, tables and topics the compiler adds; read what it
   adds and never author those elements again
-  ([derived surface](../openappl/compiler/12-derived-surface.md)).
+  ([derived surface at a glance](../openappl/compiler/12-derived-surface.md#at-a-glance)).
 - **CR8 Providers come first.** No service starts until every provider its design needs is in
   `projectSettings`; classify what is already there (absent, present and matching, present and
   diverging) and never write over a diverging one ([project settings](./project-settings.md)).

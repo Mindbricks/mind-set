@@ -16,6 +16,7 @@ Controls how the agent is exposed as an API endpoint.
 | `authRequired` | `Boolean` | no | `true` |  | When true, the agent's endpoints require a valid JWT token. |
 | `chatSurfaces` | [`ChatSurfaceSettings`](./ChatSurfaceSettings.brief.md)[] | no |  |  | Chat-surface interfaces for the agent - exposes it over messaging apps (Telegram, WhatsApp) alongside the REST/SSE interfaces. |
 | `surfaces` | `AgentSurfaceType`[] | no |  | `rest`, `sse`, `telegram`, `whatsapp`, `videoRoom`, `kafka` | Declarative surface registry for the agent (docs/ADR-aiagent-chat-surfaces.md 'Surface registry'). |
+| `guestRateLimit` | [`AgentGuestRateLimit`](./AgentGuestRateLimit.brief.md) | no |  |  | Opt-in per-client rate limit for GUEST (anonymous) callers of this agent's REST and SSE routes (AgentGuestRateLimit). |
 
 ## Constraints
 

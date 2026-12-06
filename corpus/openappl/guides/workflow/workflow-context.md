@@ -223,6 +223,8 @@ repeat: child `createCrudActions`, counter-allocating
 duplicates order lines, audit rows and events while the response body
 still looks correct.
 
+Mind who reads the row: a replay hands back the stored row without an ownership or permission check, so a caller who only knows the key receives another user's row when the unique index does not include the owner. See [Composite indexes](../data-modeling/indexes.md#a-stopoperation-replay-answers-the-stored-row-with-no-ownership-check) for how to scope the index or the api.
+
 It exists only on a `create`, and only when the object declares an
 index with one of those two policies; and only from
 `afterMainCreateOperation` on. Read earlier it is `undefined`, so

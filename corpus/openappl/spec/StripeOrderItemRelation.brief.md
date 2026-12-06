@@ -10,11 +10,12 @@ Declares the local join between an order and its order items: item[orderItemLoca
 
 | Name | Type | Required | Default | Allowed values | Description |
 | --- | --- | --- | --- | --- | --- |
-| `hasOrderItemRelation` | `Boolean` | yes |  |  | Declared order-item relation switch, default false. |
-| `orderItemObject` | [`LocalDataObjectName`](./LocalDataObjectName.brief.md) | no |  |  | Order item data object name. |
-| `orderForeignKey` | [`PropRefer`](./PropRefer.brief.md) | no |  |  | Property of the current order object that provides the value used to match order items. |
-| `orderItemLocalKey` | [`PropRefer`](./PropRefer.brief.md) | no |  |  | Property of the order item object that stores the relation value to the order. |
-| `quantityProperty` | [`PropRefer`](./PropRefer.brief.md) | no |  |  | Property of the order item object that stores item quantity for perOrderItemQuantity operations. |
+| `hasOrderItemRelation` | `Boolean` | yes |  |  | Turns the order-item relation on, default false. |
+| `orderItemObject` | [`LocalDataObjectName`](./LocalDataObjectName.brief.md) | no |  |  | Order item data object name, a local data object of the same service. |
+| `orderForeignKey` | [`PropRefer`](./PropRefer.brief.md) | no |  |  | Property of the order object whose value the order items point at. |
+| `orderItemLocalKey` | [`PropRefer`](./PropRefer.brief.md) | no |  |  | Property of the order item object that stores the order's orderForeignKey value. |
+| `quantityProperty` | [`PropRefer`](./PropRefer.brief.md) | no |  |  | Optional property of the order item object that stores the item quantity. |
+| `productIdProperty` | [`PropRefer`](./PropRefer.brief.md) | no |  |  | Optional relation property of the order item object that names the product a line bought (Node.js; recommendation slice R3). |
 
 ## Constraints
 

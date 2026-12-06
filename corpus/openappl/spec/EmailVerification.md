@@ -12,7 +12,7 @@ Defines the settings for verifying a user's email address. Includes token expira
 
 | Name | Type | Required | Default | Allowed values | Details | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `emailVerificationIsActive` | `Boolean` | no | `true` |  |  | Enables or disables email verification. |
+| `emailVerificationIsActive` | `Boolean` | no | `false` |  |  | Enables or disables email verification. An omitted value means off: the auth service mounts the flow only for an explicit true. A new project starts with it on. |
 | `configuration` | [`VerificationConfig`](./VerificationConfig.md) | no | `{…}` |  |  | The configuration object for email verification. Leave it null if emailVerificationIsActive is false. |
 
 ## Constraints

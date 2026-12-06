@@ -80,6 +80,18 @@ For a unique composite (no two rows may share the same `(tenantId, slug)`), use 
 
 On a create API, `stopOperation` and `doUpdate` make the create idempotent: a replay answers 2xx with the existing row. The api manager reports which happened as `this.createOutcome`: `'created'` when a row was really inserted, `'duplicateStopped'` when this index matched and nothing was written, `'duplicateUpdated'` when it matched and the row was updated in place. Post-main actions still run on a replay, so gate any side effect that must not repeat (a child create, a counter allocation, a published event) with `condition: "this.createOutcome === 'created'"`.
 
+### A `stopOperation` replay answers the stored row, with no ownership check
+
+When a create hits a `stopOperation` index, the create answers the EXISTING row as its own success: the same success response (and status) a fresh create gives, carrying the stored row, with `this.createOutcome === 'duplicateStopped'`. This is by design, and it is a plain lookup. The duplicate probe matches the index fields, the tenant column and the active flag, nothing else. A create runs no instance fetch, no object-level permission check and no ownership check, so nothing compares the stored row with the caller. Response shaping still applies (properties removed from the response and secret columns stay out), and a row of another tenant is never matched. Everything else of the row is returned to whoever sends the key.
+
+So on an object whose unique index does not include the owner, a user of the same tenant who sends a create with an existing key value (an external order number, a SKU, an email) receives the stored row of another user. The raced-insert path answers the same way. Use `stopOperation` only where every caller who may create may also read the row that the key names. Where that is not true, guard it in the design:
+
+- put the owner (or the tenant-scoped owner column) into the index fields, so a key only matches the caller's own rows: `["ownerId", "externalRef"]` instead of `["externalRef"]`;
+- or use `throwError`, which answers a fixed 409 with no row, and give callers a separate, ownership-checked get or list api to read an existing row;
+- or keep the index `doInsert` (lookup only) and decide the duplicate yourself in a workflow step that runs the checks you need.
+
+`doUpdate` matches the same where and writes the caller's values into the existing row, so the same rule applies to it: an upsert on a key that does not include the owner lets any caller of the create api overwrite the stored row. Scope that index the same way.
+
 ### NULL members and `onDuplicate`
 
 By default (`nullsNotDistinct: false`), a key that carries a NULL is never a duplicate of anything. The generated create and bulk-create duplicate check only runs for a record whose index fields are ALL non-null (a null in that lookup would match a legal existing null-key row), and the database unique index treats NULLs as distinct. So for a row that leaves any member of the index NULL, `doUpdate` never updates, `throwError` never rejects and `stopOperation` never skips: every write inserts a new row.

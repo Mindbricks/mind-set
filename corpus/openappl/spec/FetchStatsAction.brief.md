@@ -21,7 +21,7 @@ An action used to compute inline aggregate statistics (e.g., count, min, max, su
 
 ## Constraints
 
-`REQUIRED_FIELD_MISSING`, `INVALID_NO_SPACE`, `INVALID_DATA_OBJECT_NAME_FORMAT`, `INVALID_PROP_REFER_FORMAT`
+`REQUIRED_FIELD_MISSING`, `INVALID_NO_SPACE`, `INVALID_DATA_OBJECT_NAME_FORMAT`, `INVALID_PROP_REFER_FORMAT`, `FETCH_STATS_SECRET_FIELD`
 
 Messages and fixes: the full page.
 

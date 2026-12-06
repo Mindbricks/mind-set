@@ -26,7 +26,9 @@ The corpus is at `{{CORPUS}}`. Read `{{CORPUS}}/guides/core-rules.md` fully once
    `NOT_CHECKED` the frontend. Without the command, compare by hand and say so.
 4. **Map the blueprint**: services, data objects (owner, tenant scope, soft delete, relations),
    APIs (`crudType`, `loginRequired`, `ownershipCheck`, roles, clauses), and what each high-level
-   pattern lowers to (`{{CORPUS}}/openappl/compiler/12-derived-surface.md`, CR7).
+   pattern lowers to in the **At a glance** table
+   (`{{CORPUS}}/openappl/compiler/12-derived-surface.md`, CR7). Follow the row's section links
+   when you need more detail.
 5. **Walk the checklist** over every element. Start each pattern lookup at
    `{{CORPUS}}/openappl/spec/<Pattern>.brief.md`. Follow its full-page link when a property's
    behaviour is unclear or you need the detail for a validator code.

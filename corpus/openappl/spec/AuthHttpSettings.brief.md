@@ -10,7 +10,7 @@ Defines the HTTP configuration of the auth service.
 
 | Name | Type | Required | Default | Allowed values | Description |
 | --- | --- | --- | --- | --- | --- |
-| `httpPort` | `Integer` | no | `3011` |  | The port number that the auth service will use to listen for HTTP traffic. |
+| `httpPort` | `Integer` | no | `3001` |  | The port number that the auth service will use to listen for HTTP traffic. |
 | `routerSuffix` | `String` | no |  |  | Retained deployment-path setting. |
 
 ## Constraints

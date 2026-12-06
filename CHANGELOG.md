@@ -3,6 +3,37 @@
 The package follows semantic versioning. Each release names the OpenAPPL version of its
 corpus (`openappl.version` in `package.json`).
 
+## 0.6.0
+
+- The corpus is OpenAPPL 1.110.0 (0.5.0 shipped 1.107.0). What an author sees:
+  - **Fewer keys to write.** More properties are filled from their default by the compiler's
+    expand step (the presence-judged list in BA4.10 is shorter), and a few shorthand forms are
+    accepted on input. Write only what differs from the default; `mindset validate` accepts the
+    omission.
+  - **Omitted tenant and soft-delete flags have one meaning.** An omitted
+    `objectSettings.authorization.objectDataIsInTenantLevel` means NOT tenant-level (write
+    `true` when an object belongs to a tenant; new objects from the template carry it); an
+    omitted `useSoftDelete` means soft delete.
+  - **New design-time errors:** `API_COOKIE_PARAMETER_CREDENTIAL` (a cookie- or
+    request-located parameter that would read a session or correlation cookie),
+    `GEO_VISIBILITY_FILTER_ID_NOT_OBJECTID` (a non-ObjectId id literal in a MongoDB geo
+    visibility filter), `BUCKET_KEY_SPACE_SHARED` (two buckets sharing one physical bucket's
+    key space), `AGENT_IMAGE_READ_ON_BEHALF_LANGUAGE_NOT_SUPPORTED`.
+  - **New field:** `AIAgent.inputSettings.imageReadOnBehalfOf` (default false): a machine-run
+    agent reads the bucket key its trigger names with the event author's rights.
+  - A catalog `secret` flag written as the string `"true"` counts as secret.
+- `mindset install --keep-installed` adds the skills for the chosen agents against the corpus
+  version already installed: no corpus is copied, and the `current` link and the version in
+  `installed.json` stay. A package built on mind-set uses it to add an agent without switching
+  the active corpus (#9228). (Prepared as 0.5.1, which was never published.)
+
+## 0.5.1 (not published; folded into 0.6.0)
+
+- `mindset install --keep-installed` adds the skills for the chosen agents against the corpus
+  version already installed: no corpus is copied, and the `current` link and the version in
+  `installed.json` stay. A package built on mind-set uses it to add an agent without switching
+  the active corpus (#9228). The corpus is unchanged from 0.5.0.
+
 ## 0.5.0
 
 - The corpus is OpenAPPL 1.107.0 (0.4.0 shipped 1.106.0): `ValidationAction.errorCode` and the

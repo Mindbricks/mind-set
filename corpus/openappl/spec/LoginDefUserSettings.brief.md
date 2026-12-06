@@ -19,6 +19,7 @@ Defines how users are stored, managed, and authenticated within the project.
 | `userGroupsInTenantLevel` | `Boolean` | no | `false` |  | If true, user groups are defined per tenant; otherwise, they are defined globally across the SaaS. |
 | `secondaryIdentifierPresence` | `SecondaryIdentifierPresence` | no | `"none"` | `none`, `optional`, `required` | Controls whether the non-primary identifier field (mobile when email is primary, email when mobile is primary) is stored in the user data model. |
 | `dualIdentifierRegistration` | `DualIdentifierRegistration` | no | `"atLeastOne"` | `atLeastOne`, `both` | Only applies when primaryLoginIdentifier is 'emailOrMobile'. |
+| `secondaryMobileIsUnique` | `Boolean` | no | `false` |  | Opt-in uniqueness of the SECONDARY mobile (default false). |
 | `emailVerificationRequiredForLogin` | `Boolean` | no | `true` |  | Indicates whether users must verify their email address before they can log in. |
 | `mobileVerificationRequiredForLogin` | `Boolean` | no | `false` |  | Indicates whether users must verify their mobile number before logging in. |
 | `mobile2FARequiredForLogin` | `Boolean` | no | `false` |  | Indicates whether two-factor authentication via mobile is required during login. |

@@ -10,7 +10,7 @@ General options for all verifications.
 
 | Name | Type | Required | Default | Allowed values | Description |
 | --- | --- | --- | --- | --- | --- |
-| `verificationMode` | `VerificationMode` | no | `"testMode"` | `testMode`, `liveMode` | RETIRED - leave it at the default or remove it; the value has no effect. |
+| `verificationMode` | `VerificationMode` | no | `"liveMode"` | `testMode`, `liveMode` | RETIRED - remove it (or leave testMode, the value a new project starts with); the value has no effect. |
 
 ## Constraints
 

@@ -267,7 +267,7 @@ gates them directly:
   | `GET /tools` | verified caller: full catalogue; anonymous: **only tools declared public**; rejected: `401`; unverifiable: `503` |
   | `POST /tools/:name` | public tools stay anonymously callable; everything else needs a verified caller. Unknown names answer exactly like private ones, so the catalogue cannot be enumerated |
   | `POST /tools/:name` where the tool runs on **MCP-BFF-owned credentials** (`mail-op`) | **not direct-invocable**: `403 TOOL_NOT_DIRECT_INVOCABLE`, unless explicitly enabled (`MCPBFF_DIRECT_LOCAL_TOOLS=true`), and then operator-only |
-  | `POST /tools/refresh`, `POST /test/send-notification`, `GET /admin/credentials`, `GET /health/details` | **operator**: a verified caller satisfying the operator-role policy (`MCPBFF_OPERATOR_ROLES`), or the `MCPBFF_ADMIN_TOKEN` break-glass. Insufficient role: `403 INSUFFICIENT_ROLE` |
+  | `POST /tools/refresh`, `POST /test/send-notification`, `GET /admin/credentials`, `GET /health/details` | **operator**: a verified caller satisfying the operator-role policy (`MCPBFF_OPERATOR_ROLES`), or the headless break-glass: a framework admin grant minted with the opt-in `mcpbff:operate` scope (never in the default grant), or `MCPBFF_ADMIN_TOKEN`. Insufficient role: `403 INSUFFICIENT_ROLE` |
 
   The operator-role policy is read once at startup. Empty/unset closes session-based
   operator access; `*` deliberately admits every VERIFIED caller, never anonymous callers; a

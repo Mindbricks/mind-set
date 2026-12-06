@@ -34,6 +34,7 @@ Blueprint paths:
 - `graphEdge`: [PropertyGraphEdge](./PropertyGraphEdge.md)
 - `decisionSource`: [PropertyDecisionSource](./PropertyDecisionSource.md)
 - `uploadSettings`: [PropertyUploadSettings](./PropertyUploadSettings.md)
+- `slugSettings`: [PropertySlugSettings](./PropertySlugSettings.md)
 
 ## References
 
@@ -74,6 +75,7 @@ None: no property names another pattern instance.
 - [PropertyDecisionSource](./PropertyDecisionSource.md): `recomputeOn`
 - [PropertyGraphEdge](./PropertyGraphEdge.md): `edgeProperties`
 - [PropertyRelation](./PropertyRelation.md): `relationTargetKey`
+- [PropertySlugSettings](./PropertySlugSettings.md): `parentProperty`
 - [PropertyStaticJoin](./PropertyStaticJoin.md): `jointRead`, `jointSourceKey`, `jointForeignKey`
 - [RefundAction](./RefundAction.md): `paymentIntentIdProperty`, `refundAmountProperty`, `reasonProperty`
 - [SearchObjectAction](./SearchObjectAction.md): `searchProperties`
@@ -82,7 +84,7 @@ None: no property names another pattern instance.
 - [SellerOnboardingConfig](./SellerOnboardingConfig.md): `legalNameProperty`, `taxIdProperty`, `taxOfficeProperty`, `addressProperty`, `ibanProperty`, `identityNumberProperty`, `contactNameProperty`, `contactSurnameProperty`, `sellerTypeProperty`, `emailProperty`, `gsmProperty`
 - [SettlementReleaseConfig](./SettlementReleaseConfig.md): `releaseAtProperty`, `statusProperty`
 - [SortByItem](./SortByItem.md): `property`
-- [StripeOrderItemRelation](./StripeOrderItemRelation.md): `orderForeignKey`, `orderItemLocalKey`, `quantityProperty`
+- [StripeOrderItemRelation](./StripeOrderItemRelation.md): `orderForeignKey`, `orderItemLocalKey`, `quantityProperty`, `productIdProperty`
 - [SubscriptionAction](./SubscriptionAction.md): `planProperty`, `subscriptionIdProperty`, `cancelAtPeriodEndProperty`
 - [SubscriptionConfig](./SubscriptionConfig.md): `planProperty`, `customerProperty`, `trialDaysProperty`, `cancelAtPeriodEndProperty`, `statusProperty`
 - [VideoRoomAuthSource](./VideoRoomAuthSource.md): `userField`, `roomField`

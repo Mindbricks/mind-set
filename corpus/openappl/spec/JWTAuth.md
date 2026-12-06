@@ -12,7 +12,7 @@ Defines the configuration for JWT-based authentication, where the project issues
 
 | Name | Type | Required | Default | Allowed values | Details | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| `useJWTForAuthentication` | `Boolean` | no | `true` |  |  | Enables project JWT user-token session resolution, default true. On nodejs, explicit false skips the user JWT verifier at the generated REST, gRPC and socket session-resolution doors. API-key admission remains available when separately enabled; internal-event session resolution also retains its existing path. This switch does not disable service-identity M2M authentication or remove login/token-mint APIs. |
+| `useJWTForAuthentication` | `Boolean` | no | `true` |  |  | Enables project JWT user-token session resolution, default true. On nodejs, explicit false skips the user JWT verifier at the generated REST, gRPC and socket session-resolution doors. An omitted value means true: the section stays active and its configuration (tokenPeriodInDays, ...) is kept. API-key admission remains available when separately enabled; internal-event session resolution also retains its existing path. This switch does not disable service-identity M2M authentication or remove login/token-mint APIs. |
 | `configuration` | [`JWTAuthConfig`](./JWTAuthConfig.md) | no |  |  |  | The configuration object for JWT authentication. Leave it null if useJWTForAuthentication is false. |
 
 ## Constraints

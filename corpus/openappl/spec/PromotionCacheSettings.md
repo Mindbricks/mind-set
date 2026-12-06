@@ -12,7 +12,7 @@ Redis caching configuration for promotion campaign data.
 | --- | --- | --- | --- | --- | --- | --- |
 | `cacheInRedis` | `Boolean` | no | `true` |  |  | Whether to cache active campaigns in Redis for performance. |
 | `cacheTtlSeconds` | `Integer` | no | `3000` |  |  | TTL for campaign cache in Redis (default: 3000 seconds = 50 minutes). |
-| `cacheKeyPrefix` | `String` | no | `"promo:"` |  |  | Authored prefix for campaign cache keys (default: 'promo:'). Node.js appends campaigns: followed by the resolved project, service, campaign store and cart, individually encodeURIComponent-encoded and colon-joined. One key serves load, write and invalidation; no tenant/user scope is added. |
+| `cacheKeyPrefix` | `String` | no | `"promo:"` |  |  | Authored prefix for campaign cache keys (default: 'promo:'). Node.js and Rust append campaigns: followed by the resolved project, service, campaign store and cart, individually encodeURIComponent-encoded and colon-joined. One key serves load, write and invalidation; no tenant/user scope is added. |
 
 ## Constraints
 

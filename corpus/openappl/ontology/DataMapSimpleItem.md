@@ -20,6 +20,7 @@ Represents a single key-value pair used in most context. The value is constant.
 - [NotificationProvider](./NotificationProvider.md) as `configuration` (a list)
 - [Package](./Package.md) as `options` (a list)
 - [PaymentProvider](./PaymentProvider.md) as `configuration` (a list)
+- [RecommendationRerank](./RecommendationRerank.md) as `criteria` (a list)
 - [ServiceBasics](./ServiceBasics.md) as `customVariables` (a list)
 - [VideoProvider](./VideoProvider.md) as `configuration` (a list)
 

@@ -48,7 +48,9 @@ In the order of `blueprint-authoring/04-write-order.md`:
    custom API of that name.
 3. **Validate**: `mindset validate <blueprint-file>` (`{{CORPUS}}/guides/validate.md`, CR11). In a
    lane with per-service source files, the assembly script runs it and prints one line.
-4. **Check the effect** in `{{CORPUS}}/openappl/compiler/12-derived-surface.md` (CR7).
+4. **Check the effect** in the **At a glance** table of
+   `{{CORPUS}}/openappl/compiler/12-derived-surface.md` (CR7). Follow the row's section links when
+   you need more detail.
 
 ## Finishing
 

@@ -21,7 +21,7 @@ Configuration for provider-neutral one-time payments.
 | `orderOwnerIdProperty` | [`PropRefer`](./PropRefer.brief.md) | no |  |  | The property name that holds the ID of the user who owns the order. |
 | `description` | [`MScript`](./MScript.brief.md) | no |  |  | MScript expression for the order description, shown in provider dashboards and receipts. |
 | `mapPaymentResultToOrderStatus` | [`PaymentResultMap`](./PaymentResultMap.brief.md) | no |  |  | Declares how payment lifecycle outcomes (started, success, failed, canceled) map to internal order status values via MScript expressions. |
-| `orderItemRelation` | [`StripeOrderItemRelation`](./StripeOrderItemRelation.brief.md) | no |  |  | Declares the local relation between this order and its order-item object. |
+| `orderItemRelation` | [`StripeOrderItemRelation`](./StripeOrderItemRelation.brief.md) | no |  |  | Declares the local relation between this order and its order-item object (see StripeOrderItemRelation). |
 | `lifecycleHooks` | [`LifecycleHook`](./LifecycleHook.brief.md)[] | no |  |  | Designer-authored MScript handlers fired by the payment dispatcher when the state machine advances. |
 | `onPaymentError` | `OnPaymentError` | no |  | `continueRoute`, `throwError` | Determines the system's behavior if a payment error occurs. |
 | `idempotencyStrategy` | `IdempotencyStrategy` | no | `"framework"` | `framework`, `adapter` | How idempotency keys are generated for retryable provider calls. `framework` (default) — the framework generates a UUIDv4 per intent and stamps it onto |

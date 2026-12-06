@@ -150,6 +150,12 @@ suffix: `stock` (with reservations) generates `StockReservationAllocation`
 ledgers and the shared generated name; pick a stem that is not the
 other's plus a suffix (`stockHold`, not `stockReservation`). Stems that
 differ only in letter case (`stock` / `sTock`) collide as well.
+Distinct stems can also spell the same OWNER-qualified names: owner
+`ware` with `ledgerName: "houseStock"` and owner `wareHouse` with
+`ledgerName: "stock"` both name their satellites `sys_wareHouseStockEntry`
+(one table, one `ownerId` column for two owners) and their .NET classes
+`WareHouseStockLedger`. That pair is refused with
+`LEDGER_OWNER_NAME_COLLISION`, naming both owners; change one `ledgerName`.
 
 ### The version column you never touch
 

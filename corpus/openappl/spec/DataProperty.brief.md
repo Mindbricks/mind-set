@@ -18,6 +18,7 @@ The definition of a data property within a data object.
 | `graphEdge` | [`PropertyGraphEdge`](./PropertyGraphEdge.brief.md) | no |  |  | Opt-in graph edge for an FK-relation property (docs/ADR-graph-database-layer.md §4a/§5). |
 | `decisionSource` | [`PropertyDecisionSource`](./PropertyDecisionSource.brief.md) | no |  |  | Opt-in WRITE-TIME CLASSIFICATION of this property (decision layer binding point B, docs/ADR-decision-layer-system-one.md section 5). |
 | `uploadSettings` | [`PropertyUploadSettings`](./PropertyUploadSettings.brief.md) | no | `null` |  | Opt-in upload source for a column of a RemoteBucket / NativeBucket `{name}RemoteFile` twin, declared in `remoteBucketSettings.additionalColumns`. |
+| `slugSettings` | [`PropertySlugSettings`](./PropertySlugSettings.brief.md) | no | `null` |  | Opt-in native slug for a String property: a URL-safe key such as `kucuk-prens`, minted from `sourceFormula` through the shared slugify helper when a record |
 
 ## Constraints
 

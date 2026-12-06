@@ -44,6 +44,7 @@ Pattern rules:
 | `API_ONNOTFOUND_EXECUTION_PATH_UNSUPPORTED` | error | onNotFound=complete has no completed-miss outcome contract on this API's execution path: …. |
 | `API_ONNOTFOUND_TRANSPORT_UNSUPPORTED` | error | onNotFound=complete has no completed-miss outcome contract on this API's enabled transports: …. |
 | `BUSINESS_API_NOT_FOUND_POLICY_INVALID_CRUD` | error | onNotFound=complete is only valid for get/update/delete APIs, not …. |
+| `INVALID_CODE_NAME_FORMAT` | error | The framework cannot generate a manager for API name "…" because it compiles to an empty identifier. |
 | `KAFKA_RAISED_EVENT_TOPIC_UNGUESSABLE` | warning |  |
 | `RAISED_EVENT_TOPIC_INVALID` | error | raisedEventTopic "…" cannot be used as the wire-topic suffix for API "…" (…). |
 

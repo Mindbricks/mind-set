@@ -31,7 +31,7 @@ Machine-readable per-provider configuration key catalog. Single source of truth 
 |---|---|---|---|---|
 | [aiProvider](providers/aiProvider.md) | [`AiProvider`](AiProvider.md) | `AI_PROVIDER` | 14 | 39 |
 | [videoProvider](providers/videoProvider.md) | [`VideoProvider`](VideoProvider.md) | `VIDEO` | 13 | 29 |
-| [notificationProvider](providers/notificationProvider.md) | [`NotificationProvider`](NotificationProvider.md) | `NOTIFICATION_PROVIDER` | 14 | 50 |
+| [notificationProvider](providers/notificationProvider.md) | [`NotificationProvider`](NotificationProvider.md) | `NOTIFICATION_PROVIDER` | 14 | 52 |
 | [paymentProvider](providers/paymentProvider.md) | [`PaymentProvider`](PaymentProvider.md) | `PAYMENT_PROVIDER` | 8 | 63 |
 | [invoiceProvider](providers/invoiceProvider.md) | [`InvoiceProvider`](InvoiceProvider.md) | `INVOICE_PROVIDER` | 6 | 15 |
 | [fiscalProvider](providers/fiscalProvider.md) | [`FiscalProvider`](FiscalProvider.md) | `FISCAL_PROVIDER` | 7 | 123 |

@@ -63,7 +63,8 @@ service). Names exactly as OpenAPPL spells them: check
 root settings (codename, providers by name, super-admin password source, tenancy;
 `{{CORPUS}}/guides/project-settings.md`), the sections in authoring order, one line per service
 (spec file, high-level patterns), the derived surface they add
-(`{{CORPUS}}/openappl/compiler/12-derived-surface.md`, CR7) and the open items.
+(the **At a glance** table in `{{CORPUS}}/openappl/compiler/12-derived-surface.md`, CR7)
+and the open items. Follow the row's section links when you need more detail.
 
 ## Step 5. Hand over
 

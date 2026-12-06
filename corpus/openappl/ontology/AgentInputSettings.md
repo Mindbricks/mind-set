@@ -4,7 +4,7 @@
 
 **Specification:** [AgentInputSettings in Part 2](../spec/AgentInputSettings.md)
 
-Defines how incoming request data is transformed into the agent's prompt or input. Includes the prompt template (an MScript expression that builds the user message from request body, params, and context), file upload support for vision/audio agents, and dynamic context sources that fetch additional data to enrich the prompt. The legacy autoResize/autoConvert flags were removed (never consumed by any generator) — the migrator drops them from old blueprints.
+Defines how incoming request data is transformed into the agent's prompt or input. Includes the prompt template (an MScript expression that builds the user message from request body, params, and context), file upload support for vision/audio agents, image input by project bucket reference (imageBucket + imageKeyFields) for runs that carry no upload, and dynamic context sources that fetch additional data to enrich the prompt. The legacy autoResize/autoConvert flags were removed (never consumed by any generator) — the migrator drops them from old blueprints.
 
 ## Contained in
 

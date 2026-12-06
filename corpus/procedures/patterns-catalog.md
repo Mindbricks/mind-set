@@ -27,18 +27,29 @@ The design-time entry point: match the REQUIREMENT to the pattern, then read
 the pattern's row below (and its guide when flagged). Adapted from the
 platform's structure guide; verify names against the live ontology.
 
+[design-workflow]: ../openappl/guides/capabilities/payment-workflow.md#design-brief
+[design-providers]: ../openappl/guides/providers/payment.md#design-brief
+[design-ledger]: ../openappl/guides/capabilities/ledger.md#design-brief
+[design-invoices]: ../openappl/guides/capabilities/invoice-fiscalization-chain.md#design-brief
+[design-moderation]: ../openappl/guides/capabilities/object-moderation.md#design-brief
+[design-cart]: ../openappl/guides/capabilities/shopping-cart.md#design-brief
+[design-db-buckets]: ../openappl/guides/composition/db-buckets.md#design-brief
+[design-remote-buckets]: ../openappl/guides/composition/remote-buckets.md#design-brief
+[design-tenancy]: ../openappl/guides/capabilities/multi-tenancy.md#design-brief
+[design-graph]: ../openappl/guides/capabilities/graph-layer.md#design-brief
+
 | The product needs... | Reach for | Note |
 |---|---|---|
-| Charge one-time for something (orders, purchases) | `checkout` (objectSettings opt-in) | [architecture-first] — decorates YOUR order object; how-to: `howto-payment-flow.md` (cart + checkout + hooks + refund + preview ladder) |
-| Recurring billing / plans | `subscription` (objectSettings opt-in) | [architecture-first] - how-to: `howto-subscription.md` (planCode binding, plan catalog provisioning, quota ledger, renewal vs charging, preview ladder) |
-| Multi-vendor selling, split payments | marketplace family + provider interlocks | [architecture-first] |
-| Balances, earnings, credits, holds | `ledgerSettings` (objectSettings opt-in) | [architecture-first] — NEVER hand-build a ledger |
-| Invoices / regulatory e-invoicing | `invoicing` + `fiscalization` | [architecture-first] |
-| Moderate user-submitted content before it is visible/applied | `objectModeration` (objectSettings opt-in) | [architecture-first] — THE default; a standalone moderation service is the exception, not a peer design |
-| Cart, promotions, limited stock, reservations | `shoppingCartConfig` (service opt-in) | [architecture-first] |
+| Charge one-time for something (orders, purchases) | `checkout` (objectSettings opt-in) | [architecture-first] — decorates YOUR order object; how-to: `howto-payment-flow.md` (cart + checkout + hooks + refund + preview ladder); read the [Payment workflow Design brief][design-workflow]. |
+| Recurring billing / plans | `subscription` (objectSettings opt-in) | [architecture-first] - how-to: `howto-subscription.md` (planCode binding, plan catalog provisioning, quota ledger, renewal vs charging, preview ladder); read the [Payment workflow Design brief][design-workflow]. |
+| Multi-vendor selling, split payments | marketplace family + provider interlocks | [architecture-first]; read the [Payment providers Design brief][design-providers]. |
+| Balances, earnings, credits, holds | `ledgerSettings` (objectSettings opt-in) | [architecture-first] — NEVER hand-build a ledger; read the [Ledger Design brief][design-ledger]. |
+| Invoices / regulatory e-invoicing | `invoicing` + `fiscalization` | [architecture-first]; read the [Invoice and fiscalization chain Design brief][design-invoices]. |
+| Moderate user-submitted content before it is visible/applied | `objectModeration` (objectSettings opt-in) | [architecture-first] — THE default; a standalone moderation service is the exception, not a peer design; read the [Object moderation Design brief][design-moderation]. |
+| Cart, promotions, limited stock, reservations | `shoppingCartConfig` (service opt-in) | [architecture-first]; read the [Shopping cart Design brief][design-cart]. |
 | Tiered/membership access to a resource | `membershipSettings` + `membershipCheckAction` | |
-| File upload/storage — small, transactional | `dbBuckets` | [architecture-first] Case-1/2 choice |
-| File upload/storage — large, CDN-served | `remoteBuckets` + bucket provider | [architecture-first] Case-1/2 choice |
+| File upload/storage — small, transactional | `dbBuckets` | [architecture-first] Case-1/2 choice; read the [Database buckets Design brief][design-db-buckets]. |
+| File upload/storage — large, CDN-served | `remoteBuckets` + bucket provider | [architecture-first] Case-1/2 choice; read the [Remote buckets Design brief][design-remote-buckets]. |
 | Server-rendered PDFs (invoices, reports) | `pdfTemplates` (library) | |
 | A content platform (articles, media, comments) | content-model presets | prebuilt object families |
 | Live chat, presence, collaborative rooms | `realtimeHubs` | |
@@ -47,8 +58,8 @@ platform's structure guide; verify names against the live ontology.
 | Async/batch/AI/media processing | `computeJobs` | |
 | Hot-row read caching | `redisEntityCacheSettings` (objectSettings) | |
 | A custom endpoint no CRUD shape fits | `edgeControllers` | LAST resort — prefer BusinessApi + actions |
-| Per-customer/workspace data isolation | multi-tenancy (tenantSettings + per-object scope) | [architecture-first] — settle BEFORE any object |
-| Graph traversal, recommendations, networks | `graphLayer` / `graphProjection` | [architecture-first] |
+| Per-customer/workspace data isolation | multi-tenancy (tenantSettings + per-object scope) | [architecture-first] — settle BEFORE any object; read the [Multi-tenancy Design brief][design-tenancy]. |
+| Graph traversal, recommendations, networks | `graphLayer` / `graphProjection` | [architecture-first]; read the [Graph layer Design brief][design-graph]. |
 | Append-only searchable audit/event log | `elasticLogs` (projectSettings) | |
 | A conversational AI agent with tools | `agentHub` aiAgents (+ `AiCall`/`AgentCall` actions) | designed in the platform wave |
 | Read / reply from a real mailbox (the project's own inbox) | `mailAccount` family | the domain IS email, or mail-to-tasks |

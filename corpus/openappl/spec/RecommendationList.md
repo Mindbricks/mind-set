@@ -44,4 +44,6 @@ Pattern rules:
 | Code | Severity | Rule |
 | --- | --- | --- |
 | `RECOMMENDATION_DECAY_HALF_LIFE_INVALID` | error | Recommendation list "…": decayHalfLifeDays must be a positive finite integer in days. |
+| `RECOMMENDATION_LIST_POLICY_CAP_INCOMPLETE` | error | Recommendation list "…": a per-value cap requires both listPolicy.maxPerValueProperty (an item property) and listPolicy.maxPerValueCount (a positive integer). |
+| `RECOMMENDATION_LIST_POLICY_FIELD_UNKNOWN` | error | Recommendation list "…": listPolicy.… … is not a property of item "…". |
 | `RECOMMENDATION_NOT_YET_EMITTED` | warning | Recommendation list "…": … … is accepted but not generated yet: slice … of the recommendation family emits it, and until it lands the list does not honour it. |

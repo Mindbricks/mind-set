@@ -215,7 +215,7 @@ Open a branch to see what it contains.
 
 </details>
 
-<details><summary>Service (446)</summary>
+<details><summary>Service (448)</summary>
 
 - [Service](./Service.md) `service`: Defines the overall structure and configuration for a microservice within the project.
   - [ServiceSettings](./ServiceSettings.md) `chapter`: Defines the foundational settings of the service module, including basic metadata and authentication configurations.
@@ -329,6 +329,7 @@ Open a branch to see what it contains.
       - [PropertyDecisionSource](./PropertyDecisionSource.md) `section`: Write-time classification of one DataProperty by a decision provider.
         - [DecisionQuestion](./DecisionQuestion.md) `subsection`: One typed question inside a DecisionAction's bundle.
       - [PropertyUploadSettings](./PropertyUploadSettings.md) `section`: Where the through-server upload of a RemoteBucket / NativeBucket takes a `{name}RemoteFile` twin column from.
+      - [PropertySlugSettings](./PropertySlugSettings.md) `section`: How a String property becomes a native slug.
   - [BusinessApi](./BusinessApi.md) `namespace`: Defines a Business API, a high-level abstraction representing a specific business operation on a primary data object.
     - [BusinessApiBasics](./BusinessApiBasics.md) `chapter`: Groups a BusinessApi's core API options and authentication settings.
       - [ApiOptions](./ApiOptions.md) `section`: Main configuration section for a Business API.
@@ -498,6 +499,7 @@ Open a branch to see what it contains.
     - [AgentVideoSettings](./AgentVideoSettings.md) `section`: Video generation parameters.
     - [AgentCustomEndpoint](./AgentCustomEndpoint.md) `section`: Custom provider endpoint configuration.
     - [AgentEndpointSettings](./AgentEndpointSettings.md) `section`: Controls how the agent is exposed as an API endpoint.
+      - [AgentGuestRateLimit](./AgentGuestRateLimit.md) `subsection`: Per-client rate limit for guest (anonymous) callers of an agent's REST and SSE routes, declared on endpointSettings.guestRateLimit.
     - [AgentGuardrails](./AgentGuardrails.md) `section`: Safety limits and cost controls for the agent.
       - [AgentDecisionGate](./AgentDecisionGate.md) `subsection`: A calibrated decision gate over an agent's tool calls.
     - [AgentEvalSettings](./AgentEvalSettings.md) `section`: Declarable evaluation suite for the agent.

@@ -21,7 +21,7 @@ Generated from the designer runtime helper registry (`src/patterns/designer-runt
 | Name | Type | Required | Default | Allowed values | Details | Description |
 | --- | --- | --- | --- | --- | --- | --- |
 | `topic` | `String` | yes |  |  |  | The Kafka topic to subscribe to for receiving progress messages. |
-| `correlationField` | [`MScript`](./MScript.md) | yes |  |  | MScript kind `code` | MScript expression evaluated against the pipeline context to extract the correlation ID (e.g., `{ "js": "this.dbResult.jobId" }`). Java supports request parameters and this.result in this slot; manager aliases this.dbResult and this.<objectName> are deferred. |
+| `correlationField` | [`MScript`](./MScript.md) | yes |  |  | MScript kind `code` | MScript expression evaluated against the pipeline context to extract the correlation ID (e.g., `{ "js": "this.dbResult.jobId" }`). Java supports request parameters and this.result in this slot, as well as this.dbResult and the main-object alias (this.<objectName>) for create, get, and update. The two aliases capture the main-operation value before after-main workflow actions. |
 | `kafkaFilterField` | `String` | yes |  |  |  | The field name in the incoming Kafka message payload to match against the correlation ID. |
 | `eventName` | `String` | yes |  |  |  | The SSE event name to emit to the client when a matching Kafka message is received. |
 | `payloadMapping` | [`MScript`](./MScript.md) | no |  |  | MScript kind `code` | Optional MScript expression to extract or transform data from the Kafka message payload. If null, the entire message payload is forwarded. |

@@ -28,8 +28,8 @@ Entries of this family are written with [`NotificationProvider`](../Notification
 | [`netgsm`](#netgsm) | 3 | 3 | 1 |
 | [`firebase`](#firebase) | 3 | 3 | 1 |
 | [`onesignal`](#onesignal) | 2 | 2 | 1 |
-| [`telegram`](#telegram) | 3 | 1 | 2 |
-| [`whatsapp`](#whatsapp) | 6 | 2 | 3 |
+| [`telegram`](#telegram) | 4 | 1 | 2 |
+| [`whatsapp`](#whatsapp) | 7 | 2 | 3 |
 
 ## Credentials
 
@@ -180,6 +180,7 @@ Same rows as under [smtp](#smtp): `emailFrom`.
 | Key | Type | Secret | Required | Description |
 | --- | --- | --- | --- | --- |
 | `telegramBotToken` | string | yes | yes | Telegram bot token. |
+| `telegramBotUsername` | string |  |  | Public bot username for opt-in account link QR codes on Node.js auth. |
 | `telegramApiBase` | string |  |  | Telegram API base URL override. |
 | `telegramWebhookSecret` | string | yes |  | The secret token Telegram presents (X-Telegram-Bot-Api-Secret-Token, the setWebhook secret_token) on the webhook of the aiAgent surface or mcpbff exposure bound |
 
@@ -191,6 +192,7 @@ Same rows as under [smtp](#smtp): `emailFrom`.
 | --- | --- | --- | --- | --- |
 | `whatsappAccessToken` | string | yes | yes | WhatsApp Cloud API access token. |
 | `whatsappPhoneNumberId` | string |  | yes | WhatsApp phone number id. |
+| `whatsappPublicPhoneNumber` | string |  |  | Public international phone number for opt-in account link QR codes on Node.js auth. |
 | `whatsappApiVersion` | string |  |  | Graph API version the sends and the chat replies post through (default v20.0). |
 | `whatsappApiBase` | string |  |  | WhatsApp API base URL override. |
 | `whatsappAppSecret` | string | yes |  | Meta app secret. |

@@ -48,7 +48,7 @@ design documents and it writes the blueprint directly from your request (the rev
 
 | Command | What it does |
 |---|---|
-| `mindset install [--claude] [--codex] [--force] [--dry-run]` | Copies the corpus to `~/.mind-set/<version>/` (linked as `~/.mind-set/current`) and writes each skill to Claude Code (`~/.claude/skills/<skill>/`) and Codex (`~/.agents/skills/<skill>/`). |
+| `mindset install [--claude] [--codex] [--force] [--keep-installed] [--dry-run]` | Copies the corpus to `~/.mind-set/<version>/` (linked as `~/.mind-set/current`) and writes each skill to Claude Code (`~/.claude/skills/<skill>/`) and Codex (`~/.agents/skills/<skill>/`). `--keep-installed` adds the skills for the chosen agents against the corpus version already installed: no corpus is copied and the version in `installed.json` does not change (genesis-set uses it when it adds an agent). |
 | `mindset update [...]` | Installs this version for every agent installed before (and every detected one), then deletes older corpus versions. |
 | `mindset uninstall [--dry-run]` | Removes only what `install` recorded in `~/.mind-set/installed.json`. |
 | `mindset validate <file>... [--schema <path>] [--root <Class>] [--json]` | Structural check of a blueprint against `openappl.json`. |

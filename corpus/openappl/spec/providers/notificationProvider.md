@@ -28,8 +28,8 @@ The key style `upperSnake` turns a camelCase key into UPPER_SNAKE; `verbatim` ke
 | [`netgsm`](#netgsm) | 3 | 3 | 1 |
 | [`firebase`](#firebase) | 3 | 3 | 1 |
 | [`onesignal`](#onesignal) | 2 | 2 | 1 |
-| [`telegram`](#telegram) | 3 | 1 | 2 |
-| [`whatsapp`](#whatsapp) | 6 | 2 | 3 |
+| [`telegram`](#telegram) | 4 | 1 | 2 |
+| [`whatsapp`](#whatsapp) | 7 | 2 | 3 |
 
 ## Credentials
 
@@ -177,6 +177,7 @@ The key style `upperSnake` turns a camelCase key into UPPER_SNAKE; `verbatim` ke
 | Key | Type | Secret | Required | Default | Allowed values | Notes | Description |
 |---|---|---|---|---|---|---|---|
 | `telegramBotToken` | string | yes | yes |  |  |  | Telegram bot token. Also the outbound credential of every aiAgent chat surface or mcpbff exposure bound to this provider (chat bots are retired). |
+| `telegramBotUsername` | string |  |  |  |  |  | Public bot username for opt-in account link QR codes on Node.js auth. Set on one Telegram provider serving link commands. |
 | `telegramApiBase` | string |  |  |  |  |  | Telegram API base URL override. |
 | `telegramWebhookSecret` | string | yes |  |  |  |  | The secret token Telegram presents (X-Telegram-Bot-Api-Secret-Token, the setWebhook secret_token) on the webhook of the aiAgent surface or mcpbff exposure bound to this provider; without it that webhook refuses every update (fails closed). Not needed for outbound-only use. |
 
@@ -188,6 +189,7 @@ The key style `upperSnake` turns a camelCase key into UPPER_SNAKE; `verbatim` ke
 |---|---|---|---|---|---|---|---|
 | `whatsappAccessToken` | string | yes | yes |  |  |  | WhatsApp Cloud API access token. Also the outbound credential of the aiAgent chat surface or mcpbff exposure bound to this provider (chat bots are retired). |
 | `whatsappPhoneNumberId` | string |  | yes |  |  |  | WhatsApp phone number id. |
+| `whatsappPublicPhoneNumber` | string |  |  |  |  |  | Public international phone number for opt-in account link QR codes on Node.js auth. Set on one Meta WhatsApp provider serving link commands. |
 | `whatsappApiVersion` | string |  |  |  |  |  | Graph API version the sends and the chat replies post through (default v20.0). |
 | `whatsappApiBase` | string |  |  |  |  |  | WhatsApp API base URL override. |
 | `whatsappAppSecret` | string | yes |  |  |  |  | Meta app secret. Verifies the X-Hub-Signature-256 of every webhook Meta posts to this provider's ONE inbound door on the notification service (POST /v1/whatsapp-webhooks/meta/<name>: inbound customer messages for the agents and bots bound to this provider, delivery statuses for the delivery log, other field changes); without it the door refuses everything (503). The only place the secret lives: an aiAgent surface or mcpbff exposure names this provider and carries no secret of its own. |

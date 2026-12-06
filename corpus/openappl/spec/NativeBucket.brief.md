@@ -11,6 +11,7 @@ A self-hosted object-storage bucket backed by a platform-PROVISIONED, SeaweedFS 
 | Helper | How your code reaches it | What it does | Languages |
 | --- | --- | --- | --- |
 | `readBucketObject` | `const { readBucketObject } = require("bucketLayer/bucket-router")` | Read one object's bytes in process: `readBucketObject(bucketName, storageKey, opts?)` accepts | nodejs, java, dotnet, rust |
+| `readBucketObjectAs` | `const { readBucketObjectAs } = require("bucketLayer/bucket-router")` | Read one object's bytes in process FOR A READER | nodejs |
 | `writeBucketObject` | `const { writeBucketObject } = require("bucketLayer/bucket-router")` | Store one object in process through the bucket's own upload route body (gate, MIME sniff, scan, size | nodejs, java, dotnet, rust |
 | `deleteBucketObject` | `const { deleteBucketObject } = require("bucketLayer/bucket-router")` | Delete one object in process through the bucket's own delete route body and gate | nodejs, java, dotnet, rust |
 

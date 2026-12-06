@@ -28,6 +28,8 @@ Safety limits and cost controls for the agent.
 | `allowedMimeTypes` | `String` | no |  |  | Comma-separated list of allowed MIME types for file uploads. |
 | `decisionGate` | [`AgentDecisionGate`](./AgentDecisionGate.brief.md) | no |  |  | An optional calibrated decision gate over this agent's tool calls (AgentDecisionGate). |
 | `requiredToolCalls` | `String` | no |  |  | Comma-separated list of TOOL names (as registered on the agent's tool registry - exact, case-sensitive) that MUST each have at least one SUCCESSFUL call |
+| `dailyMessageLimit` | `Integer` | no |  |  | Maximum number of USER TURNS (messages a signed-in user sends to this agent) per user per UTC day, counted cluster-wide in Redis. |
+| `dailyLimitMessage` | `String` | no |  |  | The user-facing text of the dailyMessageLimit refusal: the problem body's detail on REST / SSE, the reply on a chat surface. |
 
 ## Constraints
 

@@ -38,6 +38,22 @@ The key style `upperSnake` turns a camelCase key into UPPER_SNAKE; `verbatim` ke
 | `scopeField` |  |
 | `note` | Not an organization or overlay family: no sets, no credential mode. The credentials live once on the entry and every bridge brand that names it reads them. |
 
+## Brand status
+
+Connector availability in the framework's enterprise connector registry.
+
+| Entry | status | note |
+|---|---|---|
+| `salesforce` | shipped |  |
+| `sapS4Hana` | shipped |  |
+| `sapEcc` | shipped | Requires SAP Gateway and uses the same OData connector as SAP S/4HANA. |
+| `dynamics365` | shipped |  |
+| `hubspot` | shipped |  |
+| `netsuite` | roadmap |  |
+| `servicenow` | roadmap |  |
+| `workday` | roadmap |  |
+| `zoho` | roadmap |  |
+
 ## salesforce
 
 | Key | Type | Secret | Required | Default | Allowed values | Notes | Description |

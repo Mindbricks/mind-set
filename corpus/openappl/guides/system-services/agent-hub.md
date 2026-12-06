@@ -702,6 +702,10 @@ the files to the agent's own route, not the hub wildcard `/agents/:agentName`, w
 multipart body: see
 [File uploads are served on the agent's own route only](#file-uploads-are-served-on-the-agents-own-route-only).
 
+A run with no upload (a Kafka event, a service call, a JSON body) hands the agent its images
+by storage key of a project bucket instead: see
+[Image input by bucket reference](#image-input-by-bucket-reference-imagebucket-imagekeyfields).
+
 ### Image generation
 
 ```json
@@ -796,6 +800,84 @@ access to the request (`this.request.body`, `this.request.params`), the session
 (`this.session`) and every value a `contextSources` entry fetched, under its name
 (`this.userProfile`). Without a `promptTemplate` the runtime sends `body.message`, else
 `body.prompt`, else the JSON of the body.
+
+### Image input by bucket reference (`imageBucket`, `imageKeyFields`)
+
+A multipart upload is one way to hand an agent an image. A run that carries no
+upload - a Kafka-triggered run, a call from another service, a JSON API body -
+names its images by **storage key** instead:
+
+```json
+{
+  "agentBasics": { "name": "contentReview", "modality": "vision", "executionMode": "task" },
+  "inputSettings": {
+    "imageBucket":    "itemPhotos",
+    "imageKeyFields": "coverKey, item.photoKeys",
+    "maxFiles":       4
+  },
+  "guardrails": { "allowedMimeTypes": "image/*", "maxFileSizeMb": 5 }
+}
+```
+
+- `imageBucket` is ONE RemoteBucket or NativeBucket of the service that serves
+  the agent (the agent's own service, or `agentBasics.assignedService` for a hub
+  agent). A DbBucket, a bucket of another service and a hub agent with no
+  `assignedService` are refused at design time (`AGENT_IMAGE_BUCKET_NOT_FOUND`).
+- `imageKeyFields` lists the request-body fields that hold the keys, as dot
+  paths of plain names. A field holds one key (the `storageKey` the bucket's
+  upload route returned) or an array of keys; a missing, `null` or empty field
+  means no image.
+- Before any model call the runtime reads every referenced object and appends
+  one image part per object after the prompt text. The body is left as it is,
+  so the key string is still part of the text.
+
+The caller never names a bucket, a host or a URL, and **nothing is ever fetched
+from a URL**: a value with a scheme (`https:`, `data:`, `s3:` ...), a leading
+`/`, a `..` segment or a key outside the bucket's `keyPrefix` refuses the run.
+
+**Who may read.** The bucket checks the caller's session for user and guest
+runs. A trusted top-level machine run has its own read rules.
+
+| Run | How a referenced object is authorised |
+| --- | --- |
+| a signed-in user, a guest | the bucket's own read gate for that session: `readAccess`, `readAuthScript`, the tenant rule - exactly `GET /bucket/<name>/download/:key` |
+| a sub-agent or orchestration step (any session) | the same read gate, with the session the child run carries. Its input was written by a model or a mapping, so it never inherits the trust of a machine parent |
+| a top-level machine run of this project: the agent's Kafka listener, a service of this project calling with a service token that names no user, a business api that calls the agent while it runs with no user itself (a cron or Kafka api) | trusted project code, so the user gate is skipped. In a multi-tenant project the run must carry its tenant (the event actor's tenant, the calling service's `callerTenantId`), and the object's `<bucket>RemoteFile` row must name that same tenant; an object with no row (a presigned upload) is refused. A machine run that names no tenant there is not trusted with this read: it passes the bucket's read gate like any other machine caller. |
+| any other machine caller: another project's service, an agent harness tool | the bucket's read gate with the session it carries, like a child run |
+
+A machine run reads what its trigger names. If the key came from an end user (a
+field the user typed on the row that raised the event, or a parameter of a
+business api that forwards it to the agent without the user's own token), check
+in the api that produces it that the user may read that file. A business api a
+signed-in user calls with a bearer token hands the agent that user's session,
+so the user's own read rights decide.
+
+A declarative orchestrator (`sequential` or `parallel` steps) sends no model
+message of its own and so reads no reference: declare the two fields on the
+step agent that looks at the image and pass the key through the step's
+`inputMapping`.
+
+**Limits.** At most `inputSettings.maxFiles` objects per run (default 1;
+uploaded files count too), each at most `guardrails.maxFileSizeMb`, each a png,
+jpeg, gif or webp image recognised by its bytes (the stored content type is not
+trusted) that also matches `guardrails.allowedMimeTypes` when one is declared.
+
+**A reference that cannot be honoured refuses the run** with a typed error
+before any model call; the key is never just sent as text:
+
+| Status | `errorCode` | When |
+| --- | --- | --- |
+| 422 | `AGENT_IMAGE_REFERENCE_INVALID` | not a string or an array of strings, a URL or any scheme, an absolute or escaping path, a key outside the bucket's `keyPrefix` |
+| 422 | `AGENT_IMAGE_REFERENCE_TOO_MANY` | more references and uploads than `maxFiles` |
+| 422 | `AGENT_IMAGE_REFERENCE_NOT_READABLE` | no object under the key, a read the caller is not allowed, another tenant's object, a quarantined upload - one answer for all four |
+| 422 | `AGENT_IMAGE_REFERENCE_TOO_LARGE` | larger than `guardrails.maxFileSizeMb` |
+| 422 | `AGENT_IMAGE_REFERENCE_TYPE_NOT_ALLOWED` | not a png, jpeg, gif or webp image, or a type `allowedMimeTypes` does not accept |
+| 503 | `AGENT_IMAGE_BUCKET_UNAVAILABLE` | the bucket cannot be reached from the process running the agent (provider down or not configured; the agentHub copy of an assigned agent has no bucket) |
+
+On a Kafka run the refusal is the run's failure like any other (dead-lettered
+after the controller's attempts). Not every compiler target resolves image
+references yet: one that does not refuses the setting at validation
+(`AGENT_IMAGE_INPUT_LANGUAGE_NOT_SUPPORTED`).
 
 ### `contextSources` and `systemPromptSources`
 
@@ -1864,12 +1946,21 @@ built, so orchestrator agents can probe their siblings at initialization time.
 
 Current behaviour, so a design does not assume it:
 
-- **No per-client rate limit for guest agents.** An `authRequired: false` agent has no per-IP,
-  per-client or per-guest limit, and a guest has no user id, so `dailyTokenBudgetPerUser` does
-  not apply to it. The only guards are the per-turn caps and `dailyCostCeilingUsd`
-  (service-wide, or the agent's own with `costCeilingScope: "agent"`): one anonymous client can
-  spend the ceiling for every caller. **Workaround:** put a rate limit in front of the route
-  (gateway or CDN) and keep a tight `dailyCostCeilingUsd`.
+- **Image references cover one bucket of the agent's own service, and images only.**
+  `inputSettings.imageBucket` / `imageKeyFields` (see
+  [Image input by bucket reference](#image-input-by-bucket-reference-imagebucket-imagekeyfields))
+  read a RemoteBucket or NativeBucket of the serving service. A DbBucket, a bucket of another
+  service, a URL or a presigned link, a host allow-list and a referenced PDF are not
+  supported. **Workaround:** upload the file to the agent's own route, or serve the agent from
+  the service that owns the bucket.
+- **Guest limits are per network address only, and not on every compiler target.**
+  `endpointSettings.guestRateLimit` limits an `authRequired: false` agent's guests per client
+  address (the socket address, or `X-Forwarded-For` behind `trustedProxyHops` trusted proxies;
+  429 `AGENT_GUEST_RATE_LIMITED` with `Retry-After`), and `guardrails.dailyMessageLimit` limits a
+  signed-in user's turns per UTC day (429 `AGENT_DAILY_LIMIT`, the `dailyLimitMessage` text).
+  There is no signed device cookie, so clients behind one NAT share a counter, and a target
+  that does not enforce them refuses them at validation. **Workaround:** keep a tight
+  `dailyCostCeilingUsd` and a rate limit at the ingress.
 - **No end-user self-approval.** Tool calls in `approvalRequiredTools` are decided by holders
   of `approvalRoles` (operators by default) through `/agent-runs/pending`; nothing checks that
   the approver started the run. Adding the end-user role to `approvalRoles` lets EVERY user

@@ -11,6 +11,7 @@ A cloud-storage-backed file bucket.
 | Helper | How your code reaches it | What it does | Languages |
 | --- | --- | --- | --- |
 | `readBucketObject` | `const { readBucketObject } = require("bucketLayer/bucket-router")` | Read one object's bytes in process: `readBucketObject(bucketName, storageKey, opts?)` accepts | nodejs, java, dotnet, rust |
+| `readBucketObjectAs` | `const { readBucketObjectAs } = require("bucketLayer/bucket-router")` | Read one object's bytes in process FOR A READER | nodejs |
 | `writeBucketObject` | `const { writeBucketObject } = require("bucketLayer/bucket-router")` | Store one object in process through the bucket's own upload route body (gate, MIME sniff, scan, size | nodejs, java, dotnet, rust |
 | `deleteBucketObject` | `const { deleteBucketObject } = require("bucketLayer/bucket-router")` | Delete one object in process through the bucket's own delete route body and gate | nodejs, java, dotnet, rust |
 
@@ -26,6 +27,6 @@ A cloud-storage-backed file bucket.
 
 ## Constraints
 
-`REQUIRED_FIELD_MISSING`, `REMOTE_BUCKET_COLUMN_NAME_RESERVED`, `REMOTE_BUCKET_COLUMN_REQUIRED_WITHOUT_DEFAULT`, `REMOTE_BUCKET_COLUMNS_NOT_PERSISTED`, `REMOTE_BUCKET_DUPLICATE_NAME`, `REMOTE_BUCKET_NAME_CONFLICT`, `REMOTE_BUCKET_NAME_EMPTY`, `REMOTE_BUCKET_OWNER_NOT_CONFIGURED`, `REMOTE_BUCKET_OWNER_NOT_FOUND`, `REMOTE_BUCKET_PROVIDER_MISSING`, `REMOTE_BUCKET_PROVIDER_NOT_FOUND`, `REMOTE_BUCKET_UPLOAD_FIELD_NAME_RESERVED`, `REMOTE_BUCKET_UPLOAD_FIELD_NOT_IMPLEMENTED`, `REMOTE_BUCKET_UPLOAD_FIELD_UNSUPPORTED`
+`REQUIRED_FIELD_MISSING`, `BUCKET_OWNER_RELATION_NAME_RESERVED`, `REMOTE_BUCKET_COLUMN_NAME_RESERVED`, `REMOTE_BUCKET_COLUMN_REQUIRED_WITHOUT_DEFAULT`, `REMOTE_BUCKET_COLUMNS_NOT_PERSISTED`, `REMOTE_BUCKET_DUPLICATE_NAME`, `REMOTE_BUCKET_NAME_CONFLICT`, `REMOTE_BUCKET_NAME_EMPTY`, `REMOTE_BUCKET_OWNER_NOT_CONFIGURED`, `REMOTE_BUCKET_OWNER_NOT_FOUND`, `REMOTE_BUCKET_PROVIDER_MISSING`, `REMOTE_BUCKET_PROVIDER_NOT_FOUND`, `REMOTE_BUCKET_UPLOAD_FIELD_NAME_RESERVED`, `REMOTE_BUCKET_UPLOAD_FIELD_NOT_IMPLEMENTED`, `REMOTE_BUCKET_UPLOAD_FIELD_UNSUPPORTED`
 
 Messages and fixes: the full page.

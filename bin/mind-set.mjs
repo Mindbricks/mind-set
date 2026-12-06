@@ -29,7 +29,7 @@ const err = (line) => process.stderr.write(`${line}\n`);
 const HELP = `mindset ${pkg.version}: OpenAPPL blueprint skills for coding agents (mind-set is an alias)
 
 Usage:
-  mindset install [--claude] [--codex] [--force] [--dry-run]
+  mindset install [--claude] [--codex] [--force] [--keep-installed] [--dry-run]
   mindset update [--claude] [--codex] [--force] [--dry-run]
   mindset uninstall [--dry-run]
   mindset validate <blueprint.json>... [--schema <openappl.json>] [--root <Class>] [--json]
@@ -45,6 +45,10 @@ install    copies the document corpus to ~/.mind-set/<version>/ (linked as
            --claude / --codex pick the agents (and install even when the agent
            is not detected). A skill folder that mind-set did not write is never
            replaced unless --force is given (the old folder is backed up).
+           --keep-installed adds the skills for the chosen agents against the
+           corpus version already installed: no corpus is copied, the link and
+           the version in installed.json stay (a package built on mind-set uses it
+           to add an agent). Since 0.6.0.
 update     install for this package version (and every agent installed before),
            then delete older corpus versions.
 uninstall  removes only what install recorded in ~/.mind-set/installed.json.
@@ -104,7 +108,7 @@ function parseArgs(argv) {
 }
 
 const KNOWN_FLAGS = {
-  install: ['claude', 'codex', 'force', 'dryRun'],
+  install: ['claude', 'codex', 'force', 'keepInstalled', 'dryRun'],
   update: ['claude', 'codex', 'force', 'dryRun'],
   uninstall: ['dryRun'],
   validate: ['schema', 'root', 'json'],
@@ -232,7 +236,10 @@ async function main(argv) {
   const ctx = resolveContext({ pkgRoot, version: pkg.version, out, dryRun: flags.dryRun === true });
   switch (command) {
     case 'install':
-      return install(ctx, chooseAgents(ctx, flags), { force: flags.force === true });
+      return install(ctx, chooseAgents(ctx, flags), {
+        force: flags.force === true,
+        keepInstalled: flags.keepInstalled === true,
+      });
     case 'update':
       return update(ctx, chooseAgents(ctx, flags, { includeManifest: true }), {
         force: flags.force === true,

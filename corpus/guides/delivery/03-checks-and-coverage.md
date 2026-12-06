@@ -24,8 +24,12 @@ after the last service is written:
 
 ## 4. The spec-coverage gate
 
-Run it **before the report, not after**. It maps every design document to the blueprint
-artifact that proves it was implemented, and reads the blueprint to do it:
+OpenAPPL requires only the blueprint. The design flow is a strong recommendation for blueprint
+quality. Skip it only at the user's explicit request, and keep any design documents already written.
+
+Skip the gate when there are no design documents.
+Run it **before the report, not after** whenever design documents exist. It reads the blueprint
+to map each design document to the artifact that proves it was implemented:
 
 ```bash
 mindset spec-coverage blueprint.json
@@ -59,8 +63,8 @@ mindset spec-coverage blueprint.json \
 The decline lands in `design/spec-ledger.json` with non-blank `reason`, `by` and `at`. A
 decline missing any of them clears nothing, and a decline never clears an error of the
 gate itself. A later session reads the decision instead of re-litigating it or missing it
-again; carry the same sentence into the hand-over. A project does not reach the report
-with an undeclared gap.
+again; carry the same sentence into the hand-over. A project with design documents does not
+reach the report with an undeclared gap.
 
 The gate checks that the target **exists**, not that it is complete. The completeness check
 of the authoring procedure stays yours.

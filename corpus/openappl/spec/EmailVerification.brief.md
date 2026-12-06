@@ -10,7 +10,7 @@ Defines the settings for verifying a user's email address.
 
 | Name | Type | Required | Default | Allowed values | Description |
 | --- | --- | --- | --- | --- | --- |
-| `emailVerificationIsActive` | `Boolean` | no | `true` |  | Enables or disables email verification. |
+| `emailVerificationIsActive` | `Boolean` | no | `false` |  | Enables or disables email verification. |
 | `configuration` | [`VerificationConfig`](./VerificationConfig.brief.md) | no | `{…}` |  | The configuration object for email verification. |
 
 ## Constraints

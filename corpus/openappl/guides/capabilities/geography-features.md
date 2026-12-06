@@ -203,7 +203,7 @@ GET /geo/store/location/mostClose?lon=28.97&lat=41.00&limit=10&radius=2000
 GET /geo/store/location/inBBox?bbox=-74.02,40.70,-73.97,40.72
 ```
 
-The router follows the object's own authorization: anything but `accessPublic` needs a logged-in session, `accessPrivate` pins the owner column to the caller, a tenant-level object is narrowed to the session's tenant, and `objectSettings.geoSettings.visibilityFilter` is merged into every route's query.
+The router follows the object's own authorization: anything but `accessPublic` needs a logged-in session, `accessPrivate` pins the owner column to the caller, a tenant-level object is narrowed to the session's tenant, and `objectSettings.geoSettings.visibilityFilter` is merged into every route's query. A `visibilityFilter` term on the record `id` compares the record id on every storage engine: on MongoDB it is matched against the stored `_id`, so `{ "id": null }` matches no row and an id equality matches that one row.
 
 ### Choosing the columns: `geoSettings.selectProperties`
 
