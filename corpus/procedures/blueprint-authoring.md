@@ -123,6 +123,9 @@ is two lanes, and no single write is above about 20k output tokens
 - **BA4.9 Exact section names**: an invented one is silently ignored.
 - **BA4.10 Omit default-equal values**: an omitted property means its default; write
   what differs. Sections are not properties: an omitted section stays absent.
+- **BA4.11 Shorthand input forms**: `"<name>[:<Type>][!][[]]"`, `ref`, and a crud API of
+  only `crudType` + `dataObjectName`; the compiler's expand step and `mindset validate`
+  read them as the long form, the file keeps what you wrote, each one is a validate note.
 
 ### 5. API shape: [`05-api-shape.md`](blueprint-authoring/05-api-shape.md)
 

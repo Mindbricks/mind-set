@@ -44,6 +44,7 @@ In the order of `blueprint-authoring/04-write-order.md`:
    `blueprint-authoring/06-value-sources.md`). Write a property only when it differs from the
    brief's default or is presence-judged (BA4.10 in `blueprint-authoring/04-write-order.md`
    lists those keys); an omitted property means its default, an omitted section stays absent.
+   New properties and plain crud APIs may use the shorthand forms (BA4.11, same file).
    A rule on a built-in auth user API is an `authentication.builtInApiChecks` entry, never a
    custom API of that name.
 3. **Validate**: `mindset validate <blueprint-file>` (`{{CORPUS}}/guides/validate.md`, CR11). In a

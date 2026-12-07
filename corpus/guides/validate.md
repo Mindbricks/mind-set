@@ -47,6 +47,14 @@ password inside a URL). A warning never fails the check, and it never repeats th
 It cannot tell a real password from a made-up one, so treat every such warning as a leak
 until you know otherwise (see section 6 of `review.md`).
 
+It reads the **shorthand input forms** first, the way a compiler's expand step does: a
+property written as `"<name>[:<Type>][!][[]]"` or as `{ "name", "type", "required" }`, a
+property with `ref`, and a crud API of only `crudType` + `dataObjectName`
+(BA4.11, `../procedures/blueprint-authoring/04-write-order.md`). Each one is checked in
+the long form it stands for and reported as a note, never an error:
+`NOTE <json.path> shorthand <what it is read as>`. The file is not changed. A string that
+does not match the grammar (`price:Money`) is not a shorthand and fails as a wrong type.
+
 An unknown property is an error, not a warning. A misspelled key is not ignored by the
 compiler: either it refuses the blueprint, or, worse, it builds without the setting you
 meant to write. Fix it by looking the property up on its spec page

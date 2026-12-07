@@ -55,6 +55,12 @@ uninstall  removes only what install recorded in ~/.mind-set/installed.json.
 validate   structural check of a blueprint against openappl.json (the installed
            corpus copy, this package's copy, or --schema). Prints one line per
            problem, "ERROR <json.path> <rule> <message>", and exits 1 on errors.
+           The authoring shorthand forms (a crud api of only crudType and
+           dataObjectName, a property as "<name>[:<Type>][!][[]]" or as
+           { name, type, required }, a property with ref) are read the way a
+           compiler reads them and checked in their canonical shape; each one is
+           a "NOTE <json.path> shorthand ..." line, never an error. The file is
+           not changed. Since 0.6.1.
            --root validates a fragment (for example --root Service). A string
            in a credential field that is not "$ENV:<NAME>" or a placeholder,
            and any credential-shaped value, is a warning (never an error).
@@ -163,18 +169,25 @@ function runValidate(ctx, files, flags) {
   for (const file of files) {
     let blueprint;
     let problems;
+    let notes = [];
     try {
       blueprint = JSON.parse(fs.readFileSync(file, 'utf8'));
     } catch (e) {
       const rule = e.code ? 'file' : 'json-parse';
       problems = [{ level: 'error', path: '$', rule, message: e.message }];
     }
-    if (!problems) problems = [...validateBlueprint(schema, blueprint, root).problems, ...blueprintSecretWarnings(blueprint)];
+    if (!problems) {
+      const res = validateBlueprint(schema, blueprint, root);
+      notes = res.notes;
+      problems = [...res.problems, ...blueprintSecretWarnings(blueprint)];
+    }
     results.push({
       file,
       errors: problems.filter((p) => p.level === 'error').length,
       warnings: problems.filter((p) => p.level === 'warning').length,
+      notes: notes.length,
       problems,
+      shorthand: notes,
     });
   }
   const failed = results.some((r) => r.errors > 0);
@@ -196,9 +209,11 @@ function runValidate(ctx, files, flags) {
     out(`schema: ${schemaPath} (OpenAPPL ${schema.version ?? 'unknown'})`);
     for (const r of results) {
       if (results.length > 1) out(`# ${r.file}`);
+      for (const n of r.shorthand) out(formatProblem(n));
       for (const p of r.problems) out(formatProblem(p));
+      const noted = r.notes ? `, ${r.notes} note${r.notes === 1 ? '' : 's'} (shorthand read; the file is unchanged)` : '';
       out(
-        `${r.file}: ${r.errors} error${r.errors === 1 ? '' : 's'}, ${r.warnings} warning${r.warnings === 1 ? '' : 's'}`,
+        `${r.file}: ${r.errors} error${r.errors === 1 ? '' : 's'}, ${r.warnings} warning${r.warnings === 1 ? '' : 's'}${noted}`,
       );
     }
     out(`note: ${SEMANTIC_NOTE}`);

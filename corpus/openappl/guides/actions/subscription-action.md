@@ -109,7 +109,7 @@ The caller gets `502 SUBSCRIPTION_PROVIDER_REFUSED` for an unknown outcome, with
 
 ### Property bindings
 
-Every `PropRefer` slot on this action is resolved, in order, against: the loop item (inside a [`LoopAction`](./loop-action.md)), the request parameters, the persisted parent row, then the manager scope. An explicit request parameter of the same name therefore still overrides the declared binding.
+In Node.js and Python, each `PropRefer` resolves against the loop item (inside a [`LoopAction`](./loop-action.md)), then the persisted parent row, then declared request parameters on the manager. Undeclared request fields are ignored.
 
 **Dotted paths are supported.** A slot may name a nested path (`"selectedPlan.id"`, `"subscription.cancelAtPeriodEnd"`, as in the examples below) and the resolver walks it one segment at a time on each of those sources. A missing intermediate segment resolves to nothing (the binding falls through to the next source, then to `null`); it never raises a runtime error. The same rule applies to [`PaymentAction`](./payment-action.md), [`RefundAction`](./refund-action.md), and [`PayoutAction`](./payout-action.md).
 

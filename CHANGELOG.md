@@ -3,13 +3,27 @@
 The package follows semantic versioning. Each release names the OpenAPPL version of its
 corpus (`openappl.version` in `package.json`).
 
+## 0.6.1
+
+- **Shorthand input forms are taught and accepted.** The procedures now describe them (BA4.11
+  in `blueprint-authoring.md`, with examples in `blueprint-authoring/04-write-order.md`): a
+  property written as `"<name>[:<Type>][!][[]]"` or as `{ "name", "type", "required" }`, a
+  property with `ref` (`"<object>"` or `"<service>:<object>"`), and a crud API of only
+  `crudType` + `dataObjectName`. `mindset validate` reads them with the compiler's own expand
+  step (bundled as `lib/expand.generated.mjs`), checks the long form they stand for and prints
+  each one as `NOTE <json.path> shorthand ...` (`--json`: the `shorthand` list and the `notes`
+  count of each result). It never changes the file. A string outside the grammar
+  (`price:Money`) still fails as a wrong type.
+- The corpus is unchanged: OpenAPPL 1.110.0.
+
 ## 0.6.0
 
 - The corpus is OpenAPPL 1.110.0 (0.5.0 shipped 1.107.0). What an author sees:
   - **Fewer keys to write.** More properties are filled from their default by the compiler's
-    expand step (the presence-judged list in BA4.10 is shorter), and a few shorthand forms are
-    accepted on input. Write only what differs from the default; `mindset validate` accepts the
-    omission.
+    expand step (the presence-judged list in BA4.10 is shorter). Write only what differs from
+    the default; `mindset validate` accepts the omission. The compiler's expand step also
+    accepts a few shorthand input forms, but in 0.6.0 they were platform-only: the procedures
+    of this corpus did not teach them and `mindset validate` refused them (see 0.6.1).
   - **Omitted tenant and soft-delete flags have one meaning.** An omitted
     `objectSettings.authorization.objectDataIsInTenantLevel` means NOT tenant-level (write
     `true` when an object belongs to a tenant; new objects from the template carry it); an

@@ -334,7 +334,7 @@ declarative `requireSocialLinkGrant` check refuses every link with
 After OAuth processing, the auth service redirects the browser back to the frontend's callback
 page. The redirect URL is resolved at runtime:
 
-1. If the start named a secondary `returnTo` listed in `SECONDARY_SOCIAL_LOGIN_RETURN_URLS` (the Node.js and Rust targets today, see
+1. If the start named a secondary `returnTo` listed in `SECONDARY_SOCIAL_LOGIN_RETURN_URLS` (the Node.js, Rust, Python and Go targets today, see
    [More than one frontend](#more-than-one-frontend-returnto-and-secondary_social_login_return_urls)), that
    URL is used.
 2. Otherwise, if `SOCIAL_LOGIN_REDIRECT_URL` is explicitly set in the deployment environment, that
@@ -390,7 +390,7 @@ A project with more frontends (a portal next to the main app, an admin panel
 next to a storefront, a mobile web app next to the main site) lists their
 callback pages in the auth service's `SECONDARY_SOCIAL_LOGIN_RETURN_URLS`, a
 comma-separated list of absolute `http(s)` URLs, and each frontend names its
-own page on the start route (the Node.js and Rust targets today; the other targets follow):
+own page on the start route (the Node.js, Rust, Python and Go targets today; the other targets follow):
 
 ```
 SECONDARY_SOCIAL_LOGIN_RETURN_URLS=https://portal.example.com/auth/callback,https://admin.example.com/auth/callback

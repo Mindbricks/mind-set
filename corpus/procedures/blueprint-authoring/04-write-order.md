@@ -219,3 +219,72 @@ Each property's default is in the spec brief of its pattern
 (`spec/<Pattern>.brief.md`, the default column); a value you do not see in
 `blueprint.json` has that default, and `mindset validate` accepts the omission.
 
+**Shorthand input forms.** Three short forms are accepted in `blueprint.json`.
+A compiler's expand step rewrites each one into the long form before it
+validates and compiles, and `mindset validate` reads them the same way: it
+checks the long form and reports each shorthand as a `NOTE <json.path>
+shorthand ...` line that names what it became (a note, never an error). Your
+file keeps what you wrote; nothing rewrites it. Use them for new properties and
+plain crud APIs; write the long form for anything else.
+
+```json
+{
+  "dataObjects": [
+    {
+      "objectSettings": { "basicSettings": { "name": "order" } },
+      "properties": [
+        "title:String!",
+        "notes:Text",
+        "tags:String[]",
+        { "name": "dueDate", "type": "Date", "required": false },
+        "customerId:ref(customer)!",
+        { "name": "reviewerId", "ref": "customer", "required": false }
+      ]
+    }
+  ],
+  "businessLogic": [
+    { "basics": { "apiOptions": { "crudType": "get", "dataObjectName": "order" } } },
+    { "basics": { "apiOptions": { "crudType": "list", "dataObjectName": "order",
+                                  "apiDescription": "Lists the orders." } } },
+    { "basics": { "apiOptions": { "crudType": "create", "dataObjectName": "order" } },
+      "parameters": { "requestParameters": [
+        { "name": "title", "type": "String", "required": true, "httpLocation": "body" },
+        { "name": "customerId", "type": "ID", "required": true, "httpLocation": "body" } ] },
+      "query": { "dataClauseItems": [
+        { "name": "title", "value": { "js": "this.title" } },
+        { "name": "customerId", "value": { "js": "this.customerId" } } ] } }
+  ]
+}
+```
+
+- A property string is `<name>[:<Type>][!][[]]`: `Type` is a `DataTypes` value
+  (default `String`), `!` means `isRequired: true` and no `!` writes
+  `isRequired: false`, `[]` means `isArray: true`. It becomes
+  `{ "basicSettings": { "name", "type", "isRequired", "isArray"? } }`.
+- `<name>:ref(<object>)` and `{ "name", "ref": "<object>" }` (also
+  `"<service>:<object>"`) become an `ID` property with
+  `relationSettings.relationTargetObject`, `relationTargetKey: "id"` and
+  `relationName` = the property name without a trailing `Id` (`customerId` ->
+  `customer`). A required one (`!`, or `"required": true`) gets
+  `onDeleteAction: "doDelete"` and `relationIsRequired: true`, any other
+  `onDeleteAction: "setNull"`. Write a `relationSettings` key beside `ref` to
+  choose another value (`onDeleteAction`, `relationName`, ...): an authored
+  value wins. An authored `type` is kept. Do not write
+  `relationTargetObject` beside `ref`: then `ref` is not read and the
+  property fails validation.
+- `{ "name", "type", "required" }` at the property's top level moves into
+  `basicSettings` (`required` becomes `isRequired`).
+- An API whose only content is `basics.apiOptions` with `crudType` and
+  `dataObjectName` (plus optionally `name`, `apiDescription`,
+  `basics.authOptions`, `parameters` and `query` with `dataClauseItems` /
+  `whereClause`), with no `controllers`, gets the name
+  `<crudType><Object>` (`getOrder`, `createOrder`, `updateOrder`,
+  `deleteOrder`) or `list<Object>s` (`listOrders`: a fixed `s`; write `name`
+  for an irregular plural) and a REST controller on the `$default` route, which
+  addresses `get` / `update` / `delete` by `/:<object>Id`. Any other section
+  or key (`actions`, `workflow`, `controllers`, another `query` or
+  `apiOptions` key) means the long form.
+- A parameter takes `required`, not `isRequired`.
+
+A string that does not match the grammar (`price:Money`) stays a string and
+fails validation; fix it or write the long form.
